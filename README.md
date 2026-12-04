@@ -95,6 +95,22 @@ into the hashed assets: the SVG is the primary icon, the ICO (16, 32 and 48 px) 
 browsers, and the 180 px PNG the Apple touch icon. Every page links all three. Git and Biome leave
 these files untouched.
 
+## Ingestion
+
+Recipes come from a Russian Markdown archive, which stays outside Git. It is read by
+[`src/ingest/archive.ts`](src/ingest/archive.ts) and parsed by
+[`src/ingest/markdown.ts`](src/ingest/markdown.ts):
+
+- **Archive:** read in memory, never extracted. Limits: 2 MiB archive, 128 entries, 2 MiB per entry,
+  16 MiB in total. Unsafe paths, symbolic links, encrypted or duplicate entries and invalid UTF-8
+  are rejected. Sections are the `.md` files at the collection root (the archive root or its
+  single top-level directory), named in lower-kebab-case; `main.md` is skipped unread, and
+  system files, other files and subdirectories are ignored and listed.
+- **Format:** each section file has one `##` title and `###` recipes, each with
+  `*Порций: … | Время: …*`, `**Ингредиенты:**` and a bulleted list, optional
+  `**Оборудование:** …`, `**Инструкция:**` and a numbered list, and `**Хранение:** …`. Anything
+  else, including inline formatting, HTML, comments, escapes and wrapped lines, is an error with its
+  file and line. Text is copied verbatim from the source, which carries no application metadata.
 ## Publication
 
 Published content is a **publication store**: a local directory or a Cloud Storage bucket behind one
@@ -158,7 +174,8 @@ the current ID with `gcloud storage cat gs://<bucket>/current.json`, list the ot
   interface), and reading and publishing publications.
 - `src/client/`: browser modules (entry `main.ts`) and the stylesheet (`styles.css` importing
   `styles/*.css` in cascade order).
-- `src/ingest/sort.ts`: the deterministic order of sections and recipes in each language.
+- `src/ingest/`: the ingestion tool's archive reading, Markdown parsing and sorting; never part of
+  the production image.
 - `scripts/`: asset build and development server.
 - `test/`: unit tests, with an in-memory store that has Cloud Storage's generation semantics.
   `test/fixtures/content/` is a publication store of invented recipes.
