@@ -29,6 +29,7 @@ npm test               # unit tests (node:test)
 npm run test:e2e       # browser tests in Chromium, Firefox and WebKit (builds first)
 npm run ingest -- recipes.zip --source-only   # validate the source and IDs (free, writes nothing)
 npm run ingest -- recipes.zip                 # name, translate (paid), validate → ./output
+npm run publish-content                       # publish ./output to CONTENT_STORE, no retranslation
 ```
 
 In development, client changes are rebuilt and served on the next request (reload the page);
@@ -40,7 +41,7 @@ most every second and a bucket at most once a minute. `npm start` also needs `np
 (`--assets-dir`, default `dist`). Both listen on `HOST` (default `127.0.0.1`) and `PORT` (default
 `8080`).
 
-`CONTENT_STORE` names the published store, normally `gs://<bucket>`; ingestion reads it from the
+`CONTENT_STORE` names the published store, normally `gs://<bucket>`; the commands read it from the
 environment or a local `.env`, the server from the environment only. Cloud Storage access uses
 Application Default Credentials; no keys are involved.
 
@@ -102,7 +103,7 @@ these files untouched.
 
 `npm run ingest -- <archive.zip> [--source-only] [--baseline <store>] [--output <dir>]
 [--accept-id-changes]` reads the Russian Markdown archive. The archive and everything the command
-writes stay outside Git. Content moves through three stages, each with its own boundary:
+writes stay outside Git. Content moves through four stages, each with its own boundary:
 
 1. **Source validation** (`--source-only`): parsing and IDs, checked for free. No model calls;
    nothing is written.
@@ -110,6 +111,8 @@ writes stay outside Git. Content moves through three stages, each with its own b
    and validated, then written to the output directory (default `output`) as a new publication.
    Adding a recipe to the Markdown and running this is all it takes to prepare it.
 3. **Local preview**: `npm run dev` serves the output directory's current publication.
+4. **Publication** (`npm run publish-content`): the current local publication is copied to the
+   published store without retranslating (see [Publication](#publication)).
 
 The output directory is a publication store with the same layout as the bucket, written by the
 same code: `publications/<id>/` holds one complete set of `recipes_<lang>.json` files plus a local
@@ -217,8 +220,10 @@ when a run starts.
 
 ## Publication
 
-Published content is a **publication store**: a local directory or a Cloud Storage bucket behind one
-small interface ([`src/publication/`](src/publication/)), with this layout
+`npm run publish-content -- [--from output] [--to <dir | gs://bucket>] [--accept-id-changes]`
+publishes the current publication of the local output (`--from`) to the published store (`--to`,
+by default `CONTENT_STORE`), without translating or verifying anything again
+([`src/publication/`](src/publication/)). Both are publication stores with this layout
 ([`src/shared/publication.ts`](src/shared/publication.ts)):
 
 ```text
@@ -226,21 +231,24 @@ current.json                               { "publication": "<id>", "languages":
 publications/<id>/recipes_<lang>.json      one complete, immutable collection
 ```
 
-`publish` ([`src/publication/publication.ts`](src/publication/publication.ts)) makes a
-complete set of language files current:
-
-1. **Stage:** the files are written under a new publication ID, each only if it does not exist
+1. **Validate:** every language file must match the local manifest byte for byte and pass the
+   same validation as everything served: the data contract, and identical recipe IDs, sections and
+   list lengths in every language. The manifest itself stays local.
+2. **Check identity:** the current publication is read once. Its Russian edition is compared with
+   the new one per ID (removed or retitled IDs need `--accept-id-changes`), and the same read is
+   the precondition for activation, so nothing published in between can escape the check.
+3. **Stage:** the files are written under a new publication ID, each only if it does not exist
    yet, and read back to confirm they arrived intact. On failure this run's staging is removed,
    unless an object already existed under the ID (a retried upload or, in theory, another
    publication with the same ID): then nothing under it is removed.
-2. **Activate:** `current.json` is replaced only if its generation is still the one read
+4. **Activate:** `current.json` is replaced only if its generation is still the one read
    (Cloud Storage's `ifGenerationMatch`; an absent pointer for the first publication). The pointer
    then decides the outcome, because a retried write fails its precondition after an earlier
    attempt succeeded: if it names this publication, the run succeeded; if it names another, the
-   generation has moved on, this run's staging is removed and the conflict is reported (publish
-   again if it should win). If the write failed in transit or the pointer cannot be read, the
-   outcome is unknown and the staging is kept, since it may still become current.
-3. **Clean up:** only the publication this run replaced is removed, never another run's staging.
+   generation has moved on, this run's staging is removed and the command says so (publish again
+   if it should win). If the write failed in transit or the pointer cannot be read, the outcome is
+   unknown and the staging is kept, since it may still become current.
+5. **Clean up:** only the publication this run replaced is removed, never another run's staging.
    A server still reading it reads the pointer again (at most three attempts).
 
 A publication's files are only ever removed when they provably are not and cannot become
@@ -261,10 +269,11 @@ server needs `roles/storage.objectViewer` (objects get and list; listing tells a
 from a missing bucket), the publisher `roles/storage.objectAdmin` (also create and delete, which
 replacing `current.json` requires).
 
-**History and orphans.** No history is kept. A crash, or an activation with an unknown outcome,
-can leave an unreferenced `publications/<id>/` behind. It may be removed by hand only while no
-publication is running anywhere, since a running one may be about to activate its staging: read
-the current ID with `gcloud storage cat gs://<bucket>/current.json`, list the others with
+**History and orphans.** No history is kept: rollback is publishing an earlier validated output
+again. A crash, or an activation with an unknown outcome, can leave an unreferenced
+`publications/<id>/` behind. It may be removed by hand only while no publication is running
+anywhere, since a running one may be about to activate its staging: read the current ID with
+`gcloud storage cat gs://<bucket>/current.json`, list the others with
 `gcloud storage ls gs://<bucket>/publications/`, and remove each with
 `gcloud storage rm -r gs://<bucket>/publications/<id>/`.
 
@@ -275,7 +284,7 @@ the current ID with `gcloud storage cat gs://<bucket>/current.json`, list the ot
 - `src/server/`: HTTP server, content and asset loading; depends only on `src/shared/` and
   `src/publication/`.
 - `src/publication/`: publication stores (a directory or a Cloud Storage bucket behind one small
-  interface), and reading and publishing publications.
+  interface), reading and publishing publications, and the `publish-content` command.
 - `src/client/`: browser modules (entry `main.ts`) and the stylesheet (`styles.css` importing
   `styles/*.css` in cascade order).
 - `src/ingest/`: local ingestion command (`cli.ts`): archive reading, Markdown parsing, recipe IDs,

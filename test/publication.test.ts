@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { writeOutput } from '../src/ingest/output.ts';
 import { directoryStore } from '../src/publication/directory.ts';
 import {
   baseOf,
@@ -12,6 +14,7 @@ import {
   readPointer,
   readPublication,
 } from '../src/publication/publication.ts';
+import { readRelease } from '../src/publication/release.ts';
 import { ABSENT, type ObjectStore } from '../src/publication/store.ts';
 import { POINTER_FILE, publicationPath } from '../src/shared/publication.ts';
 import { type Cookbook, cookbookSchema } from '../src/shared/schema.ts';
@@ -257,4 +260,102 @@ test('the baseline distinguishes no configuration, nothing published and unreada
     (error: Error) =>
       /cannot be read/.test(error.message) && /has no ru edition/.test(String(error.cause)),
   );
+});
+
+async function localOutput(dir: string, books?: ReadonlyMap<string, Cookbook>) {
+  const parse = (code: string) =>
+    cookbookSchema.parse(JSON.parse(new TextDecoder().decode(fixture(code))));
+  const { manifest } = await writeOutput(
+    dir,
+    books ??
+      new Map([
+        ['ru', parse('ru')],
+        ['en', parse('en')],
+      ]),
+    { createdAt: '2026-01-01T00:00:00.000Z', archive: 'archive', settings: {} },
+  );
+  return manifest;
+}
+
+test('a release is validated local output, checked against its manifest', async (t) => {
+  const dir = temporaryContent(t, { withFixtures: false });
+  const manifest = await localOutput(dir);
+  const release = await readRelease(directoryStore(dir), 'ru');
+  assert.equal(release.publication, manifest.publication);
+  assert.deepEqual([...release.files.keys()], ['recipes_ru.json', 'recipes_en.json']);
+  assert.ok(!release.files.has(MANIFEST_FILE));
+
+  // A file changed after validation no longer matches the manifest.
+  const en = join(dir, publicationPath(manifest.publication, 'recipes_en.json'));
+  writeFileSync(en, `${readFileSync(en, 'utf8')} `);
+  await assert.rejects(
+    readRelease(directoryStore(dir), 'ru'),
+    /recipes_en\.json does not match its manifest/,
+  );
+  // Nothing validated yet.
+  const none = join(dir, 'none');
+  mkdirSync(none);
+  await assert.rejects(readRelease(directoryStore(none), 'ru'), /has no validated output/);
+});
+
+test('a release whose editions disagree is rejected even with a matching manifest', async (t) => {
+  const dir = temporaryContent(t, { withFixtures: false });
+  const parse = (code: string) =>
+    cookbookSchema.parse(JSON.parse(new TextDecoder().decode(fixture(code))));
+  const en = parse('en');
+  en[0]?.recipes[0]?.steps.pop();
+  await localOutput(
+    dir,
+    new Map([
+      ['ru', parse('ru')],
+      ['en', en],
+    ]),
+  );
+  await assert.rejects(readRelease(directoryStore(dir), 'ru'), /has a different structure/);
+});
+
+test('the publish command publishes validated output and guards published IDs', async (t) => {
+  const dir = temporaryContent(t, { withFixtures: false });
+  const output = join(dir, 'output');
+  const bucket = join(dir, 'bucket');
+  mkdirSync(bucket);
+  await localOutput(output);
+  const cli = join(import.meta.dirname, '..', 'src', 'publication', 'cli.ts');
+  const run = (...args: string[]) =>
+    spawnSync(process.execPath, [cli, '--from', 'output', '--to', 'bucket', ...args], {
+      cwd: dir,
+      encoding: 'utf8',
+    });
+
+  const initial = run();
+  assert.equal(initial.status, 0, initial.stderr);
+  assert.match(initial.stdout, /this is the initial publication[\s\S]*Published \S+ to /);
+  const first = await readPublication(directoryStore(bucket));
+  assert.deepEqual([...(first?.files.keys() ?? [])], ['recipes_ru.json', 'recipes_en.json']);
+
+  // New output without one recipe, in every language.
+  const parse = (code: string) =>
+    cookbookSchema.parse(JSON.parse(new TextDecoder().decode(fixture(code))));
+  const books = new Map(['ru', 'en'].map((code) => [code, parse(code)]));
+  const removed = books.get('ru')?.[0]?.recipes[0]?.id;
+  for (const book of books.values()) {
+    const section = book.find((s) => s.recipes.some((r) => r.id === removed));
+    if (section) section.recipes = section.recipes.filter((r) => r.id !== removed);
+  }
+  await localOutput(output, books);
+
+  const refused = run();
+  assert.equal(refused.status, 1);
+  assert.match(
+    refused.stderr,
+    new RegExp(`${removed} \\("[^"]+"\\) would disappear[\\s\\S]*nothing was published`),
+  );
+  assert.equal(
+    (await readPointer(directoryStore(bucket)))?.pointer.publication,
+    first?.pointer.publication,
+  );
+
+  const accepted = run('--accept-id-changes');
+  assert.equal(accepted.status, 0, accepted.stderr);
+  assert.match(accepted.stdout, new RegExp(`Replaced ${first?.pointer.publication}`));
 });
