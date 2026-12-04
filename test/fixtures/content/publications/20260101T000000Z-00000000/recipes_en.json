@@ -1,0 +1,249 @@
+[
+  {
+    "title": "Baking",
+    "recipes": [
+      {
+        "id": "/baking/chocolate-biscuits",
+        "title": "Chocolate biscuits",
+        "servings": "6 (24 biscuits)",
+        "duration": "35–40 minutes",
+        "ingredients": [
+          "Plain flour — 180 g",
+          "Cocoa powder — 30 g",
+          "Butter — 120 g, softened",
+          "Brown sugar — 120 g",
+          "Egg — 1",
+          "Dark chocolate — 100 g, chopped",
+          "Bicarbonate of soda — ½ teaspoon",
+          "Salt — a pinch"
+        ],
+        "steps": [
+          "Preheat the oven to 180 °C and line two baking trays with baking paper.",
+          "Cream the butter with the sugar, add the egg, then the flour, cocoa, bicarbonate of soda and salt.",
+          "Stir in the chocolate, shape into 24 balls and space them apart on the trays.",
+          "Bake for 10–12 minutes: the edges should be set and the centres still soft.",
+          "Leave to cool on the trays for 5 minutes, then transfer to a wire rack."
+        ],
+        "storage": "Store in an airtight jar for up to 5 days."
+      },
+      {
+        "id": "/baking/lemon-loaf-cake",
+        "title": "Lemon loaf cake",
+        "servings": "8",
+        "duration": "1 hour 10 minutes",
+        "ingredients": [
+          "Plain flour — 200 g",
+          "Butter — 150 g, softened",
+          "Sugar — 150 g",
+          "Eggs — 3",
+          "Lemon — 1 (zest and juice)",
+          "Baking powder — 1½ teaspoons",
+          "Salt — ¼ teaspoon"
+        ],
+        "equipment": "22 × 10 cm loaf tin, wooden skewer.",
+        "steps": [
+          "Preheat the oven to 175 °C. Grease the tin with butter and line it with baking paper.",
+          "Beat the butter with the sugar and zest until pale and fluffy, 3–4 minutes.",
+          "Mix in the eggs one at a time, then the flour with the baking powder and salt.",
+          "Transfer the batter to the tin and bake for 45–50 minutes, until the skewer comes out clean.",
+          "Drizzle the hot cake with the lemon juice and leave to cool in the tin for 10 minutes."
+        ],
+        "storage": "Store covered at room temperature for up to 3 days."
+      }
+    ]
+  },
+  {
+    "title": "Breakfasts",
+    "recipes": [
+      {
+        "id": "/breakfasts/curd-cheese-pancakes",
+        "title": "Curd cheese pancakes with soured cream and berry sauce",
+        "servings": "4 (12 pancakes)",
+        "duration": "35–45 minutes",
+        "ingredients": [
+          "Curd cheese, 9% fat — 500 g",
+          "Egg — 1",
+          "Plain flour — 60 g and 30 g for coating",
+          "Sugar — 2 tablespoons",
+          "Soured cream — 150 g",
+          "Frozen berries — 200 g",
+          "Vegetable oil — 2 tablespoons",
+          "Salt — ¼ teaspoon"
+        ],
+        "equipment": "non-stick frying pan.",
+        "steps": [
+          "Mash the curd cheese with a fork and mix with the egg, sugar, salt and 60 g of the flour.",
+          "Shape into 12 patties 1.5 cm thick and coat them in the remaining flour.",
+          "Fry in the oil over a medium heat for 3–4 minutes on each side until golden.",
+          "Warm the berries in a small pan for 5 minutes and crush them lightly.",
+          "Serve the pancakes hot with the soured cream and berry sauce."
+        ],
+        "storage": "Keep the cooled pancakes covered in the fridge for up to 2 days and reheat them in a dry frying pan."
+      },
+      {
+        "id": "/breakfasts/apple-porridge",
+        "title": "Porridge with apple",
+        "servings": "2",
+        "duration": "15 minutes",
+        "ingredients": [
+          "Rolled oats — 80 g",
+          "Milk — 400 ml",
+          "Apple — 1",
+          "Honey — 1 tablespoon",
+          "Ground cinnamon — ¼ teaspoon",
+          "Salt — a pinch"
+        ],
+        "steps": [
+          "Bring the milk to the boil in a small saucepan, then add the oats and salt.",
+          "Simmer over a low heat for 5–7 minutes, stirring, until thickened.",
+          "Coarsely grate the apple and stir it into the porridge with the cinnamon.",
+          "Remove from the heat, leave to stand for 2 minutes and serve with the honey."
+        ],
+        "storage": "Best eaten straight away. Keep leftovers in the fridge for no longer than 1 day."
+      },
+      {
+        "id": "/breakfasts/spring-onion-omelette",
+        "title": "Spring onion omelette",
+        "servings": "2",
+        "duration": "10 minutes",
+        "ingredients": [
+          "Eggs — 4",
+          "Milk — 4 tablespoons",
+          "Spring onions — 3 stalks",
+          "Butter — 15 g",
+          "Salt — ½ teaspoon"
+        ],
+        "equipment": "20 cm non-stick frying pan.",
+        "steps": [
+          "Whisk the eggs with the milk and salt using a fork until smooth.",
+          "Melt the butter in the frying pan over a medium heat and pour in the eggs.",
+          "Cook for 3–4 minutes, drawing the edges towards the centre, until the top is almost set.",
+          "Scatter over the sliced spring onions, fold in half and serve at once."
+        ],
+        "storage": "Cook just before serving."
+      }
+    ]
+  },
+  {
+    "title": "Drinks",
+    "recipes": [
+      {
+        "id": "/drinks/cranberry-drink",
+        "title": "Cranberry drink",
+        "servings": "6 (1.5 litres)",
+        "duration": "25–30 minutes",
+        "ingredients": [
+          "Cranberries — 300 g",
+          "Water — 1.5 litres",
+          "Sugar — 100–120 g",
+          "Lemon — ½"
+        ],
+        "equipment": "fine sieve.",
+        "steps": [
+          "Crush the cranberries with a masher, press the juice through the sieve and refrigerate it.",
+          "Cover the pulp with the water, bring to the boil and simmer for 5 minutes.",
+          "Strain, dissolve the sugar in the liquid and cool to room temperature.",
+          "Mix with the cranberry juice and lemon juice and serve chilled."
+        ],
+        "storage": "Keep in a closed jug in the fridge for up to 3 days."
+      }
+    ]
+  },
+  {
+    "title": "Sauces and dressings",
+    "recipes": [
+      {
+        "id": "/sauces/garlic-yoghurt-sauce",
+        "title": "Garlic yoghurt sauce",
+        "servings": "6",
+        "duration": "10 minutes",
+        "ingredients": [
+          "Greek yoghurt — 250 g",
+          "Garlic — 1 clove",
+          "Lemon juice — 1 tablespoon",
+          "Olive oil — 1 tablespoon",
+          "Salt — ¼ teaspoon"
+        ],
+        "steps": [
+          "Finely grate the garlic.",
+          "Mix the yoghurt with the garlic, lemon juice and salt.",
+          "Transfer to a bowl and drizzle with the olive oil."
+        ],
+        "storage": "Keep covered in the fridge for up to 2 days."
+      },
+      {
+        "id": "/sauces/honey-mustard-dressing",
+        "title": "Honey mustard dressing",
+        "servings": "4",
+        "duration": "5 minutes",
+        "ingredients": [
+          "Dijon mustard — 1 tablespoon",
+          "Honey — 2 teaspoons",
+          "Wine vinegar — 1 tablespoon",
+          "Olive oil — 3 tablespoons",
+          "Salt — a pinch"
+        ],
+        "equipment": "small jar with a lid.",
+        "steps": [
+          "Put all the ingredients in the jar and close the lid.",
+          "Shake vigorously for 20–30 seconds until the dressing is smooth."
+        ],
+        "storage": "Keep in the fridge for up to 1 week; shake before serving."
+      }
+    ]
+  },
+  {
+    "title": "Soups",
+    "recipes": [
+      {
+        "id": "/soups/chicken-noodle-soup",
+        "title": "Chicken noodle soup",
+        "servings": "6",
+        "duration": "1 hour 30 minutes – 2 hours",
+        "ingredients": [
+          "Bone-in chicken thighs — 800 g",
+          "Water — 2.5 litres",
+          "Carrot — 1",
+          "Onion — 1",
+          "Egg noodles — 150 g",
+          "Bay leaves — 2",
+          "Dill — ½ bunch",
+          "Salt — 2 teaspoons"
+        ],
+        "equipment": "4-litre saucepan.",
+        "steps": [
+          "Cover the chicken with cold water, bring to the boil and skim off the foam.",
+          "Add the whole carrot and onion, the bay leaves and the salt, and simmer gently for 60–80 minutes.",
+          "Remove the chicken and vegetables and strain the stock. Take the meat off the bones.",
+          "Return the meat to the stock, add the noodles and cook for 5–6 minutes.",
+          "Sprinkle with chopped dill before serving."
+        ],
+        "storage": "Once cooled, keep the soup in the fridge for up to 3 days."
+      },
+      {
+        "id": "/soups/tomato-basil-soup",
+        "title": "Tomato and basil soup",
+        "servings": "4",
+        "duration": "40–45 minutes",
+        "ingredients": [
+          "Tinned tomatoes — 800 g",
+          "Onion — 1",
+          "Garlic — 2 cloves",
+          "Olive oil — 2 tablespoons",
+          "Vegetable stock — 500 ml",
+          "20% cream — 100 ml",
+          "Basil — ½ bunch",
+          "Salt — 1 teaspoon"
+        ],
+        "equipment": "stick blender.",
+        "steps": [
+          "Fry the chopped onion in the olive oil for 6–8 minutes until soft, then add the garlic for 1 minute.",
+          "Add the tomatoes and stock, cover and simmer for 20 minutes.",
+          "Remove from the heat, add the basil and blend until smooth.",
+          "Stir in the cream, season with salt and heat through without boiling."
+        ],
+        "storage": "Keep refrigerated for up to 3 days or freeze for up to 3 months."
+      }
+    ]
+  }
+]
