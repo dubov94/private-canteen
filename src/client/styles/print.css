@@ -1,0 +1,63 @@
+@media print {
+  body {
+    background: white;
+    color: black;
+    font-size: 11pt;
+  }
+  .top,
+  .sidebar,
+  .mobileback,
+  .foot,
+  .print,
+  .progress,
+  .adjacent {
+    display: none;
+  }
+  .shell {
+    padding: 0;
+    max-width: none;
+  }
+  .detail {
+    display: block;
+    padding: 0;
+    min-height: 0;
+  }
+  .recipebody {
+    display: block;
+  }
+  .ingredients {
+    position: static;
+    margin-bottom: 20pt;
+  }
+  .ingredient-content,
+  .method-content {
+    display: contents;
+  }
+  .ingredient-list label {
+    padding: 4px 0;
+  }
+  .ingredient-list input {
+    display: none;
+  }
+  .ingredient-list input:checked + span {
+    opacity: 1;
+    text-decoration: none;
+  }
+  .steps li,
+  .extra,
+  .ingredient-list li {
+    break-inside: avoid;
+  }
+  .article h1 {
+    font-size: 30pt;
+  }
+  .article h2 {
+    font-size: 18pt;
+  }
+  .steps li {
+    margin-bottom: 8pt;
+  }
+  .meta {
+    margin: 12px 0 18px;
+  }
+}

@@ -1,0 +1,349 @@
+/* Recipe */
+.detail {
+  display: grid;
+  grid-template-columns: minmax(180px, 230px) minmax(0, 1fr);
+  gap: clamp(32px, 5.5vw, 82px);
+  padding-top: var(--detail-top);
+  padding-bottom: 70px;
+  min-height: calc(100vh - 150px);
+}
+.sidebar {
+  padding-right: 12px;
+  min-width: 0;
+  view-transition-name: sidebar;
+}
+/*
+ * The sidebar scrolls within the viewport: pinned, its scroll area spans the full
+ * height, so a long list is only ever cut by the viewport's edges. The margins live
+ * inside the list, at its start and end, and show only when it is scrolled there.
+ * The negative top margin cancels the inner one, keeping the resting position.
+ * Inner room on the left keeps focus outlines inside the scroll area.
+ */
+.sideinner {
+  position: sticky;
+  top: 0;
+  max-height: 100vh;
+  /* Only vertical scrolling: subpixel column widths would otherwise allow 1px sideways. */
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  /* The right side extends into the sidebar's padding: the scrollbar sits clear of the text. */
+  padding: calc(var(--sticky-top) + 3px) 18px var(--sticky-top) 8px;
+  margin: calc(-1 * var(--sticky-top)) -12px 0 -8px;
+}
+/*
+ * Before it pins, the sidebar starts lower, below the header; it reaches only to the
+ * viewport's bottom edge, growing as the page scrolls until it pins.
+ */
+@supports (animation-timeline: scroll()) {
+  .sideinner {
+    animation: sidebar-below-header linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 calc(var(--header-height) + var(--detail-top) - var(--sticky-top));
+  }
+}
+@keyframes sidebar-below-header {
+  from {
+    max-height: calc(100vh - var(--header-height) - var(--detail-top) + var(--sticky-top));
+  }
+}
+.back {
+  display: inline-block;
+  font-size: 14px;
+  color: var(--muted);
+  margin-bottom: 26px;
+  transition: color 0.2s;
+}
+.back:hover {
+  color: var(--accent);
+}
+/* `middle` puts an inline arrow on the centre of the lowercase letters (half the x-height). */
+.back .arrow-back {
+  width: 20px;
+  height: 10px;
+  margin-right: 9px;
+  vertical-align: middle;
+  transition: transform 0.25s;
+}
+.back:hover .arrow-back {
+  transform: translateX(-3px);
+}
+.sidegroup {
+  padding: 8px 0 12px;
+}
+.sidegroup summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 15px;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.sidegroup summary::-webkit-details-marker {
+  display: none;
+}
+.sidegroup summary::after {
+  content: "+";
+  color: var(--muted);
+  font-weight: 400;
+  transition: transform 0.25s;
+}
+/* A collapsing section stays `open` until its animation ends (see sidebar.ts). */
+.sidegroup[open]:not([data-closing]) summary::after {
+  transform: rotate(45deg);
+  color: var(--accent);
+}
+.sidegroup .recipe-list {
+  margin: 9px 0 0;
+}
+.sidegroup[data-moving] .recipe-list {
+  overflow: hidden;
+}
+.sidegroup .recipe-link {
+  font-size: 13px;
+  padding: 6px 0 6px 12px;
+  line-height: 1.4;
+}
+.sidegroup .recipe-link[aria-current="page"] {
+  color: var(--accent);
+  box-shadow: inset 2px 0 var(--accent);
+  font-weight: 700;
+}
+.sidegroup .arrow {
+  display: none;
+}
+.article {
+  min-width: 0;
+}
+.mobileback {
+  display: none;
+  margin-bottom: 25px;
+}
+.eyebrow {
+  font-size: 15px;
+  color: var(--accent);
+  font-weight: 700;
+  margin-bottom: 13px;
+  letter-spacing: -0.025em;
+}
+.eyebrow .section-title {
+  view-transition-name: section-title;
+}
+.article h1 {
+  font: 400 clamp(52px, 6.2vw, 96px) / 1.05 var(--serif);
+  letter-spacing: -0.045em;
+  max-width: 1100px;
+  overflow-wrap: break-word;
+}
+.article h1:focus {
+  outline: 0;
+}
+.article h1 .recipe-name {
+  view-transition-name: recipe-title;
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  color: var(--muted);
+  font-size: 14px;
+  margin: 25px 0 48px;
+  align-items: center;
+  view-transition-name: recipe-meta;
+}
+.meta span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.meta svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.5;
+  flex: none;
+}
+.print {
+  margin-left: auto;
+  color: var(--muted);
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 13px;
+  transition: color 0.2s;
+}
+.print:hover {
+  color: var(--accent);
+}
+.recipebody {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.86fr) minmax(0, 1.35fr);
+  gap: clamp(32px, 4.2vw, 65px);
+  align-items: start;
+}
+.ingredients {
+  position: sticky;
+  top: var(--sticky-top);
+}
+.ingredient-content {
+  view-transition-name: ingredients;
+}
+.method-content {
+  view-transition-name: method;
+}
+.article h2 {
+  font: 800 clamp(25px, 2.6vw, 36px) / 1.05 var(--sans);
+  letter-spacing: -0.055em;
+  margin-bottom: 22px;
+}
+.ingredient-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ingredient-list label {
+  display: flex;
+  align-items: start;
+  gap: 12px;
+  padding: 8px 0;
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.ingredient-list input {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    border-color 0.2s,
+    transform 0.25s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+.ingredient-list input:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+  transform: scale(1.06);
+}
+.ingredient-list input:checked::after {
+  content: "";
+  width: 8px;
+  height: 4px;
+  border-left: 2px solid var(--paper);
+  border-bottom: 2px solid var(--paper);
+  transform: rotate(-45deg) translateY(-1px);
+}
+.ingredient-list label span {
+  transition: opacity 0.25s;
+}
+.ingredient-list input:checked + span {
+  opacity: 0.47;
+  text-decoration: line-through;
+}
+.progress {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.reset {
+  color: var(--accent);
+}
+.reset:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.steps {
+  list-style: none;
+  counter-reset: steps;
+  padding: 0;
+  margin: 0;
+}
+.steps li {
+  counter-increment: steps;
+  display: grid;
+  grid-template-columns: 30px 1fr;
+  gap: 12px;
+  margin-bottom: 25px;
+  line-height: 1.65;
+  font-size: 16px;
+}
+.steps li::before {
+  content: counter(steps, decimal-leading-zero);
+  font: 400 18px / 1.5 var(--serif);
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.extra {
+  margin-top: 34px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.extra h3 {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+/* Two equal columns; long words wrap within their column instead of widening it. */
+.adjacent {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+  margin-top: clamp(48px, 8vw, 100px);
+  view-transition-name: adjacent;
+}
+.adjacent-link {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  transition: color 0.18s;
+}
+.adjacent-next {
+  grid-column: 2;
+  text-align: right;
+  align-items: flex-end;
+}
+.adjacent-label {
+  font-size: 12px;
+  color: var(--muted);
+  letter-spacing: 0.01em;
+}
+.adjacent-label svg {
+  width: 12px;
+  height: 6px;
+  vertical-align: middle;
+}
+.adjacent-label .arrow-back {
+  margin-right: 0.45em;
+}
+.adjacent-label .arrow-forward {
+  margin-left: 0.45em;
+}
+.adjacent-name {
+  font: 400 clamp(22px, 2.6vw, 34px) / 1.13 var(--serif);
+  letter-spacing: -0.035em;
+  /* Last resort for a word longer than the whole column. */
+  overflow-wrap: break-word;
+  max-width: 100%;
+  transition: transform 0.28s var(--ease-spring);
+}
+.adjacent-link:hover {
+  color: var(--accent);
+}
+.adjacent-link:hover .adjacent-name {
+  transform: translateX(-3px);
+}
+.adjacent-next:hover .adjacent-name {
+  transform: translateX(3px);
+}

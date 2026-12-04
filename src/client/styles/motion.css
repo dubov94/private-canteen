@@ -1,0 +1,399 @@
+/*
+ * Motion. Navigation renders the new page in one step; view transitions only
+ * animate between snapshots, so content never reflows mid-animation.
+ * <html data-motion> names the navigation context: open (catalogue to recipe),
+ * close (recipe to catalogue), switch (recipe to recipe) and language.
+ */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(*) {
+  animation-duration: 540ms;
+  animation-timing-function: var(--ease-out);
+}
+::view-transition-image-pair(*) {
+  isolation: auto;
+}
+::view-transition-old(*),
+::view-transition-new(*) {
+  mix-blend-mode: normal;
+  animation-fill-mode: both;
+  animation-timing-function: var(--ease-out);
+}
+
+/* Stationary surfaces swap without animation. */
+::view-transition-group(root),
+::view-transition-group(chrome),
+::view-transition-group(tools) {
+  animation: none;
+}
+::view-transition-old(root),
+::view-transition-old(chrome),
+::view-transition-old(tools) {
+  animation: none;
+  opacity: 0;
+}
+::view-transition-new(root),
+::view-transition-new(chrome),
+::view-transition-new(tools) {
+  animation: none;
+  opacity: 1;
+}
+::view-transition-group(chrome) {
+  z-index: 8;
+}
+::view-transition-group(tools) {
+  z-index: 10;
+}
+
+/* Open and close: the recipe and section titles travel between list and page. */
+::view-transition-group(recipe-title),
+::view-transition-group(section-title) {
+  animation-duration: 510ms;
+  animation-timing-function: cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+::view-transition-group(recipe-title) {
+  z-index: 7;
+}
+::view-transition-group(section-title) {
+  z-index: 6;
+}
+::view-transition-old(recipe-title),
+::view-transition-new(recipe-title),
+::view-transition-old(section-title),
+::view-transition-new(section-title) {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: top left;
+}
+/*
+ * A travelling title's two snapshots differ greatly in size and typeface. The large
+ * one is shown for most of the move, because a small snapshot stretched to heading
+ * size looks blurred. They hand over while the title is small but still moving, so the
+ * change of typeface reads as part of the motion, never as a swap in place:
+ * a growing title hands over at the start, a shrinking one well before it settles.
+ */
+html[data-motion="open"]::view-transition-old(recipe-title),
+html[data-motion="close"]::view-transition-old(section-title) {
+  animation: growing-out 510ms linear both;
+}
+html[data-motion="open"]::view-transition-new(recipe-title),
+html[data-motion="close"]::view-transition-new(section-title) {
+  animation: growing-in 510ms linear both;
+}
+html[data-motion="open"]::view-transition-old(section-title),
+html[data-motion="close"]::view-transition-old(recipe-title) {
+  animation: shrinking-out 510ms linear both;
+}
+html[data-motion="open"]::view-transition-new(section-title),
+html[data-motion="close"]::view-transition-new(recipe-title) {
+  animation: shrinking-in 510ms linear both;
+}
+::view-transition-old(masthead) {
+  transform-origin: top left;
+  animation: lift-out 220ms cubic-bezier(0.12, 0.7, 0.2, 1) both;
+}
+::view-transition-new(masthead) {
+  transform-origin: top left;
+  animation: lift-in 520ms 35ms var(--ease-out) both;
+}
+::view-transition-old(sidebar) {
+  animation: side-out 240ms ease both;
+}
+::view-transition-new(sidebar) {
+  animation: side-in 480ms 70ms var(--ease-out) both;
+}
+/* Reading content appears in place; headings outside these snapshots never move. */
+::view-transition-group(recipe-meta),
+::view-transition-group(ingredients),
+::view-transition-group(method),
+::view-transition-group(adjacent) {
+  animation: none;
+}
+::view-transition-old(recipe-meta),
+::view-transition-old(ingredients),
+::view-transition-old(method),
+::view-transition-old(adjacent) {
+  animation: none;
+  opacity: 0;
+}
+::view-transition-new(recipe-meta),
+::view-transition-new(ingredients),
+::view-transition-new(method),
+::view-transition-new(adjacent) {
+  animation: fade-in 220ms 65ms ease both;
+}
+
+/* Catalogue sections leave and arrive in sequence (first twelve; later ones swap with the page). */
+.section:nth-child(1) {
+  view-transition-name: catalog-1;
+}
+.section:nth-child(2) {
+  view-transition-name: catalog-2;
+}
+.section:nth-child(3) {
+  view-transition-name: catalog-3;
+}
+.section:nth-child(4) {
+  view-transition-name: catalog-4;
+}
+.section:nth-child(5) {
+  view-transition-name: catalog-5;
+}
+.section:nth-child(6) {
+  view-transition-name: catalog-6;
+}
+.section:nth-child(7) {
+  view-transition-name: catalog-7;
+}
+.section:nth-child(8) {
+  view-transition-name: catalog-8;
+}
+.section:nth-child(9) {
+  view-transition-name: catalog-9;
+}
+.section:nth-child(10) {
+  view-transition-name: catalog-10;
+}
+.section:nth-child(11) {
+  view-transition-name: catalog-11;
+}
+.section:nth-child(12) {
+  view-transition-name: catalog-12;
+}
+/* Leaving: 235ms, 12ms apart. Arriving: 420ms from 55ms, 28ms apart. */
+::view-transition-old(catalog-1) {
+  animation: catalog-out 235ms 0ms var(--ease-exit) both;
+}
+::view-transition-old(catalog-2) {
+  animation: catalog-out 235ms 12ms var(--ease-exit) both;
+}
+::view-transition-old(catalog-3) {
+  animation: catalog-out 235ms 24ms var(--ease-exit) both;
+}
+::view-transition-old(catalog-4) {
+  animation: catalog-out 235ms 36ms var(--ease-exit) both;
+}
+::view-transition-old(catalog-5) {
+  animation: catalog-out 235ms 48ms var(--ease-exit) both;
+}
+::view-transition-old(catalog-6) {
+  animation: catalog-out 235ms 60ms var(--ease-exit) both;
+}
+::view-transition-old(catalog-7) {
+  animation: catalog-out 235ms 72ms var(--ease-exit) both;
+}
+::view-transition-old(catalog-8) {
+  animation: catalog-out 235ms 84ms var(--ease-exit) both;
+}
+::view-transition-old(catalog-9) {
+  animation: catalog-out 235ms 96ms var(--ease-exit) both;
+}
+::view-transition-old(catalog-10) {
+  animation: catalog-out 235ms 108ms var(--ease-exit) both;
+}
+::view-transition-old(catalog-11) {
+  animation: catalog-out 235ms 120ms var(--ease-exit) both;
+}
+::view-transition-old(catalog-12) {
+  animation: catalog-out 235ms 132ms var(--ease-exit) both;
+}
+::view-transition-new(catalog-1) {
+  animation: catalog-in 420ms 55ms var(--ease-out) both;
+}
+::view-transition-new(catalog-2) {
+  animation: catalog-in 420ms 83ms var(--ease-out) both;
+}
+::view-transition-new(catalog-3) {
+  animation: catalog-in 420ms 111ms var(--ease-out) both;
+}
+::view-transition-new(catalog-4) {
+  animation: catalog-in 420ms 139ms var(--ease-out) both;
+}
+::view-transition-new(catalog-5) {
+  animation: catalog-in 420ms 167ms var(--ease-out) both;
+}
+::view-transition-new(catalog-6) {
+  animation: catalog-in 420ms 195ms var(--ease-out) both;
+}
+::view-transition-new(catalog-7) {
+  animation: catalog-in 420ms 223ms var(--ease-out) both;
+}
+::view-transition-new(catalog-8) {
+  animation: catalog-in 420ms 251ms var(--ease-out) both;
+}
+::view-transition-new(catalog-9) {
+  animation: catalog-in 420ms 279ms var(--ease-out) both;
+}
+::view-transition-new(catalog-10) {
+  animation: catalog-in 420ms 307ms var(--ease-out) both;
+}
+::view-transition-new(catalog-11) {
+  animation: catalog-in 420ms 335ms var(--ease-out) both;
+}
+::view-transition-new(catalog-12) {
+  animation: catalog-in 420ms 363ms var(--ease-out) both;
+}
+
+/* Switch: the sidebar stays anchored and only the reading content is replaced. */
+html[data-motion="switch"]::view-transition-group(sidebar),
+html[data-motion="switch"]::view-transition-group(recipe-title),
+html[data-motion="switch"]::view-transition-group(section-title) {
+  animation: none;
+}
+html[data-motion="switch"]::view-transition-old(sidebar),
+html[data-motion="switch"]::view-transition-old(recipe-title),
+html[data-motion="switch"]::view-transition-old(section-title) {
+  animation: none;
+  opacity: 0;
+}
+html[data-motion="switch"]::view-transition-new(sidebar) {
+  animation: none;
+  opacity: 1;
+}
+html[data-motion="switch"]::view-transition-new(recipe-title) {
+  animation: recipe-enter 290ms var(--ease-out) both;
+}
+html[data-motion="switch"]::view-transition-new(section-title) {
+  animation: fade-in 180ms ease both;
+}
+html[data-motion="switch"]::view-transition-new(ingredients),
+html[data-motion="switch"]::view-transition-new(method) {
+  animation: fade-in 220ms 50ms ease both;
+}
+
+/* Language: nothing moves; text fades into the other language in place. */
+html[data-motion="language"]::view-transition-group(*) {
+  animation: none;
+}
+html[data-motion="language"]::view-transition-old(*) {
+  animation: none;
+  opacity: 0;
+}
+html[data-motion="language"]::view-transition-new(*) {
+  animation: fade-in 210ms ease both;
+}
+html[data-motion="language"]::view-transition-new(root),
+html[data-motion="language"]::view-transition-new(chrome),
+html[data-motion="language"]::view-transition-new(tools) {
+  animation: none;
+  opacity: 1;
+}
+html[data-motion="language"]::view-transition-old(sidebar) {
+  animation: fade-out 160ms ease both;
+}
+html[data-motion="language"]::view-transition-new(sidebar) {
+  animation: fade-in 220ms ease both;
+}
+html[data-motion="language"]::view-transition-new(ingredients),
+html[data-motion="language"]::view-transition-new(method) {
+  animation: fade-in 200ms 45ms ease both;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+/* With the title's easing, 15–55% of the time covers most of the change in size. */
+@keyframes growing-out {
+  0% {
+    opacity: 1;
+  }
+  18%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes growing-in {
+  0% {
+    opacity: 0;
+  }
+  12%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes shrinking-out {
+  0%,
+  20% {
+    opacity: 1;
+  }
+  55%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes shrinking-in {
+  0%,
+  15% {
+    opacity: 0;
+  }
+  50%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes lift-out {
+  to {
+    opacity: 0;
+    transform: translateY(-27px) scale(0.975);
+  }
+}
+@keyframes lift-in {
+  from {
+    opacity: 0;
+    transform: translateY(-22px) scale(0.98);
+  }
+}
+@keyframes catalog-out {
+  to {
+    opacity: 0;
+    transform: translateY(16px) scale(0.985);
+  }
+}
+@keyframes catalog-in {
+  from {
+    opacity: 0;
+    transform: translateY(22px) scale(0.99);
+  }
+}
+@keyframes side-in {
+  from {
+    opacity: 0;
+    transform: translateX(-22px);
+  }
+}
+@keyframes side-out {
+  to {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+}
+@keyframes recipe-enter {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Reduced motion overrides every animation and transition. */
+  *,
+  *::before,
+  *::after,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

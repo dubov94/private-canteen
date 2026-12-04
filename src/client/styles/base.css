@@ -1,0 +1,85 @@
+/* Design tokens */
+:root {
+  --paper: #f8f5ed;
+  --ink: #22231f;
+  --muted: #68665e;
+  --accent: #9b382d;
+  --faint: #a7a399;
+  --rule: #9b968a;
+  --selection: #e7c4b6;
+  --sans: Inter, Arial, "Helvetica Neue", sans-serif;
+  --serif: "Noto Serif Display", Georgia, "Times New Roman", serif;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-exit: cubic-bezier(0.22, 0.7, 0.3, 1);
+  --ease-spring: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Offset of sticky columns from the top of the viewport. */
+  --sticky-top: 24px;
+  --header-height: 73px;
+  /* Space between the header and the recipe columns. */
+  --detail-top: 35px;
+  color-scheme: light;
+  scrollbar-gutter: stable;
+}
+
+/* Base */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+/* `hidden` must beat component display rules. */
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 16px / 1.55 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  padding: 0;
+}
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+::selection {
+  background: var(--selection);
+  color: var(--ink);
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.shell {
+  max-width: 1540px;
+  padding: 0 clamp(24px, 5.4vw, 88px);
+  margin: auto;
+}

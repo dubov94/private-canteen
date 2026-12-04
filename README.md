@@ -13,15 +13,87 @@ committed; tests use invented fixtures.
 ## Requirements
 
 - Node.js 26 LTS (see `.nvmrc`). TypeScript runs directly through Node's type stripping.
+- For browser tests, Playwright's browsers: `npx playwright install chromium firefox webkit`.
 
 ## Commands
 
 ```sh
 npm ci                 # install locked dependencies
+npm run dev:fixtures   # serve the invented fixtures at http://127.0.0.1:8080
+npm run dev            # the same, previewing the publication store in ./output
+npm run build          # build browser assets into dist/
+npm start              # serve built assets and ./output without watching
 npm run check          # Biome lint and format check, TypeScript type check
 npm run format         # apply Biome formatting and safe fixes
 npm test               # unit tests (node:test)
+npm run test:e2e       # browser tests in Chromium, Firefox and WebKit (builds first)
 ```
+
+In development, client changes are rebuilt and served on the next request (reload the page);
+server or shared code changes restart the process. The server reads the current publication of a
+publication store (`--content`: a directory or `gs://<bucket>`; `npm run dev` defaults to
+`output`, `npm start` to the `CONTENT_STORE` environment variable, else `output`; see
+[Publication](#publication)). When requests arrive, it checks a directory for a new publication at
+most every second and a bucket at most once a minute. `npm start` also needs `npm run build` first
+(`--assets-dir`, default `dist`). Both listen on `HOST` (default `127.0.0.1`) and `PORT` (default
+`8080`).
+
+`CONTENT_STORE` names the published store, normally `gs://<bucket>`; the server reads it from the
+environment. Cloud Storage access uses Application Default Credentials; no keys are involved.
+
+## HTTP interface
+
+| Route                     | Response                                                                                        |
+| ------------------------- | ----------------------------------------------------------------------------------------------- |
+| `/`                       | `302` to the language in the `lang` cookie if it is published, otherwise to `/ru`; never cached |
+| `/:lang`                  | Catalogue page                                                                                  |
+| `/:lang/:section/:recipe` | Recipe page                                                                                     |
+| `/:lang/recipes.json`     | Published data for one language                                                                 |
+| `/languages.json`         | Published language codes, e.g. `["ru","en"]`                                                    |
+| `/assets/*`               | Built script, stylesheet, fonts, favicons and font licences                                     |
+| `/health`                 | `200 ok` without reading content                                                                |
+
+Pages and JSON carry strong ETags and answer conditional requests with `304`. Every response from
+one publication also carries its opaque **content version**, derived from the published bytes: the
+`content-version` header on pages and JSON, and `data-version` on a page's `<html>`. Error
+responses carry none. It changes with the content, never reveals the publication ID, and leaves the
+JSON contract unchanged. JSON is cacheable by shared caches for five minutes (`s-maxage=300`);
+pages are revalidated on every use; content-hashed assets are immutable. Page URLs with a trailing
+slash redirect with `308` to the canonical URL. Unknown pages are HTML `404`s; unknown JSON or
+asset paths are JSON `404`s. If no valid content has been loaded, content routes return `503`.
+Errors are never cacheable. A failed content refresh keeps serving the last valid content.
+
+## Frontend
+
+Every page is complete server-rendered HTML; links, history, reloads and printing work without
+JavaScript. The browser script enhances this where the Navigation API exists
+([`src/client/navigation.ts`](src/client/navigation.ts)): it renders same-site navigations with the
+same templates as the server
+([`src/shared/view.ts`](src/shared/view.ts)) from `/:lang/recipes.json`, keeps sidebar state,
+restores scroll and focus, and wraps the update in a view transition unless reduced motion is
+requested. Data is held for one language at a time and revalidated with a conditional request once
+it is five minutes old; a destination is shown once its fonts have loaded (at most 0.8 s); anything
+unexpected falls back to a normal page load. So does data from another publication: the client
+renders only data whose content version matches the page's, so the retained sidebar, the language
+list, the canonical and alternate links (replaced on every client render) and ingredient checks
+always belong to one publication, and a new publication reaches an open page through one ordinary
+server render. The script also keeps ingredient checks in `sessionStorage` (per recipe, shared
+across the languages of a publication, dropped when the content version changes), animates sidebar
+sections, and stores an explicit language choice in the `lang` cookie.
+
+Page motion is defined in CSS ([`src/client/styles/motion.css`](src/client/styles/motion.css)) by
+navigation context: `open` and `close` (catalogue ↔ recipe, with the recipe and section titles
+travelling), `switch` (recipe → recipe, sidebar anchored) and `language` (in-place cross-fade).
+
+Fonts are self-hosted from the Fontsource packages: Inter (variable) and Noto Serif Display, Latin
+and Cyrillic subsets, both under the SIL Open Font License 1.1. The build copies their licence texts
+to `/assets/inter-LICENSE.txt` and `/assets/noto-serif-display-LICENSE.txt`. The GitHub mark is from
+Primer Octicons (MIT).
+
+The approved favicons live in [`src/client/icons/`](src/client/icons/) and are copied byte for byte
+into the hashed assets: the SVG is the primary icon, the ICO (16, 32 and 48 px) a fallback for older
+browsers, and the 180 px PNG the Apple touch icon. Every page links all three. Git and Biome leave
+these files untouched.
 
 ## Publication
 
@@ -55,6 +127,15 @@ A publication's files are only ever removed when they provably are not and canno
 current; whenever that is uncertain they are kept. A directory store makes every object appear
 whole (written aside, then renamed into place).
 
+The server reads the same layout through the same code: it serves one validated publication at a
+time, all languages from the same pointer, and keeps serving the last good one when a newer one is
+incomplete, invalid or inconsistent. A due check for a new publication runs within the request
+that notices it, shared by concurrent requests, so it never relies on CPU after a response (Cloud
+Run's request-based billing). Once content is loaded, a request waits for the check at most two
+seconds and is otherwise answered with the last good publication. Shared caches may serve each
+language's JSON from a different publication for up to five minutes; the content version lets the
+browser notice.
+
 **Cloud Storage permissions.** Only object permissions are used, granted on the bucket: the
 server needs `roles/storage.objectViewer` (objects get and list; listing tells a missing object
 from a missing bucket), the publisher `roles/storage.objectAdmin` (also create and delete, which
@@ -70,12 +151,18 @@ the current ID with `gcloud storage cat gs://<bucket>/current.json`, list the ot
 ## Layout
 
 - `src/shared/`: public data contract, recipe IDs, language configuration with interface text,
-  and the publication layout.
+  and page templates; used by the server and the browser.
+- `src/server/`: HTTP server, content and asset loading; depends only on `src/shared/` and
+  `src/publication/`.
 - `src/publication/`: publication stores (a directory or a Cloud Storage bucket behind one small
   interface), and reading and publishing publications.
+- `src/client/`: browser modules (entry `main.ts`) and the stylesheet (`styles.css` importing
+  `styles/*.css` in cascade order).
 - `src/ingest/sort.ts`: the deterministic order of sections and recipes in each language.
+- `scripts/`: asset build and development server.
 - `test/`: unit tests, with an in-memory store that has Cloud Storage's generation semantics.
   `test/fixtures/content/` is a publication store of invented recipes.
+- `e2e/`: browser tests against the fixtures.
 
 ## Data contract
 

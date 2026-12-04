@@ -1,0 +1,64 @@
+/* Header */
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--header-height);
+  gap: 18px;
+  position: relative;
+  z-index: 2;
+  view-transition-name: chrome;
+}
+.brand {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  transition: color 0.2s;
+}
+.brand:hover {
+  color: var(--accent);
+}
+.tools {
+  view-transition-name: tools;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.045em;
+}
+.github {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  transition:
+    color 0.2s,
+    transform 0.3s var(--ease-spring);
+}
+.github:hover {
+  color: var(--accent);
+  transform: translateY(-2px);
+}
+.langs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+}
+.langs a {
+  padding: 8px 2px;
+  transition: color 0.2s;
+}
+.langs a:hover {
+  color: var(--ink);
+}
+.langs a[aria-current="true"] {
+  color: var(--accent);
+  font-weight: 800;
+}
+.langs span {
+  color: var(--faint);
+  font-weight: 400;
+}

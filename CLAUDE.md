@@ -27,6 +27,9 @@ architectural novelty. [README.md](README.md) describes the system.
 ```sh
 npm run check          # Biome lint/format check and TypeScript
 npm test               # unit tests (node:test)
+npm run test:e2e       # Playwright in Chromium, Firefox and WebKit
+npm run build          # browser assets into dist/
+npm run dev:fixtures   # local server on invented fixtures
 ```
 
 ## Product

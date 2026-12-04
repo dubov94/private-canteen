@@ -1,0 +1,139 @@
+/* Catalogue */
+.hero {
+  padding: clamp(22px, 4.5vw, 64px) 0 clamp(48px, 7vw, 96px);
+  view-transition-name: masthead;
+  container-type: inline-size;
+}
+/*
+ * The masthead scales with the viewport and is capped by its column, so it fills
+ * the width without overflowing. The cap is 100cqi divided by the brand's measured
+ * width: 8.42em for "Частный общепит", 6.53em for "Private Canteen".
+ */
+.hero h1 {
+  font-size: min(clamp(48px, 10.35vw, 167px), 11.8cqi);
+  line-height: 1.02;
+  letter-spacing: -0.063em;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.hero h1:lang(en) {
+  font-size: min(clamp(52px, 11.5vw, 175px), 15.2cqi);
+}
+.hero h1 .word2 {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.07em;
+  color: var(--accent);
+  padding-right: 0.04em;
+}
+.hero-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  margin-top: clamp(28px, 4.1vw, 54px);
+}
+.subtitle {
+  color: var(--muted);
+  font-size: clamp(15px, 1.5vw, 20px);
+}
+.subtitle a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+  transition: color 0.2s;
+}
+.subtitle a:hover {
+  color: var(--accent);
+}
+.count {
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.index {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: clamp(30px, 5vw, 75px);
+  row-gap: clamp(40px, 5vw, 72px);
+  padding-bottom: 85px;
+}
+.section {
+  min-width: 0;
+}
+.section h2 {
+  font: 800 clamp(32px, 3.5vw, 51px) / 1.06 var(--sans);
+  letter-spacing: -0.055em;
+  margin-bottom: 20px;
+}
+.section-title {
+  display: inline-block;
+  max-width: 100%;
+}
+.section-tail {
+  white-space: nowrap;
+}
+.section-tail sup {
+  font: 600 0.29em / 0 var(--sans);
+  letter-spacing: 0;
+  color: var(--accent);
+  margin-left: 0.48em;
+  vertical-align: super;
+  position: relative;
+  top: -0.6em;
+  font-variant-numeric: tabular-nums;
+}
+.recipe-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.recipe-link {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  padding: 7px 0;
+  font-size: 17px;
+  line-height: 1.32;
+  transition:
+    color 0.2s,
+    transform 0.32s var(--ease-spring);
+}
+.recipe-name {
+  display: inline-block;
+  max-width: 100%;
+}
+.recipe-link .arrow {
+  flex: none;
+  color: var(--accent);
+  opacity: 0;
+  transform: translate(-5px, 4px);
+  transition:
+    opacity 0.2s,
+    transform 0.32s var(--ease-spring);
+  /* Stands on the baseline and reaches the x-height of the title. */
+  width: 9px;
+  height: 9px;
+}
+.recipe-link:hover,
+.recipe-link:focus-visible,
+.recipe-link[data-held] {
+  color: var(--accent);
+  transform: translateX(4px);
+}
+.recipe-link:hover .arrow,
+.recipe-link:focus-visible .arrow,
+.recipe-link[data-held] .arrow {
+  opacity: 1;
+  transform: none;
+}
+.foot {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 0 30px;
+  font-size: 12px;
+  color: var(--muted);
+}

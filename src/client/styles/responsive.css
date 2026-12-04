@@ -1,0 +1,167 @@
+/* Wide screens: optical offsets between catalogue columns. */
+@media (min-width: 1250px) {
+  .section:nth-child(3n + 2) {
+    padding-left: 12px;
+  }
+  .section:nth-child(3n + 3) {
+    padding-left: 24px;
+  }
+}
+@media (max-width: 1050px) {
+  .detail {
+    grid-template-columns: 175px minmax(0, 1fr);
+    gap: 34px;
+  }
+  .recipebody {
+    grid-template-columns: 1fr;
+  }
+  .ingredients {
+    position: static;
+  }
+  .article h1 {
+    font-size: clamp(50px, 7.4vw, 78px);
+  }
+  .index {
+    column-gap: 28px;
+  }
+  .section h2 {
+    font-size: clamp(30px, 4vw, 42px);
+  }
+  .recipe-link {
+    font-size: 16px;
+  }
+}
+@media (max-width: 800px) {
+  .index {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 30px;
+  }
+  .hero h1 {
+    font-size: min(10.2vw, 11.8cqi);
+  }
+  .hero h1:lang(en) {
+    font-size: min(11.5vw, 15.2cqi);
+  }
+  .detail {
+    display: block;
+    padding-top: 12px;
+  }
+  .sidebar {
+    display: none;
+  }
+  .mobileback {
+    display: inline-block;
+  }
+  .article h1 {
+    font-size: clamp(44px, 8vw, 66px);
+  }
+  .recipebody {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: 30px;
+  }
+  .meta {
+    margin-bottom: 36px;
+  }
+}
+@media (max-width: 540px) {
+  .shell {
+    padding: 0 22px;
+  }
+  .top {
+    min-height: 61px;
+    gap: 10px;
+  }
+  .brand {
+    font-size: 14px;
+  }
+  .tools {
+    gap: 10px;
+  }
+  .hero {
+    padding: 25px 0 54px;
+  }
+  .hero h1,
+  .hero h1:lang(en) {
+    font-size: clamp(48px, 16vw, 90px);
+    white-space: normal;
+  }
+  .hero h1 span {
+    display: block;
+  }
+  .hero h1 .word2 {
+    padding-right: 0.08em;
+  }
+  .hero-meta {
+    margin-top: 25px;
+    display: block;
+  }
+  .count {
+    margin-top: 10px;
+  }
+  .index {
+    grid-template-columns: 1fr;
+    row-gap: 40px;
+    padding-bottom: 50px;
+  }
+  .section h2 {
+    font-size: 38px;
+    margin-bottom: 12px;
+  }
+  .section-tail sup {
+    margin-left: 0.35em;
+  }
+  .recipe-link {
+    font-size: 17px;
+    padding: 8px 0;
+  }
+  .recipe-link .arrow {
+    opacity: 0.45;
+    transform: none;
+  }
+  .detail {
+    padding-bottom: 40px;
+  }
+  .eyebrow {
+    font-size: 14px;
+  }
+  .article h1 {
+    font-size: clamp(40px, 10.8vw, 58px);
+  }
+  .meta {
+    gap: 8px 16px;
+    margin: 19px 0 32px;
+  }
+  .print {
+    margin-left: 0;
+  }
+  .recipebody {
+    display: block;
+  }
+  .ingredients {
+    margin-bottom: 42px;
+  }
+  .article h2 {
+    font-size: 29px;
+  }
+  .ingredient-list label {
+    font-size: 16px;
+    padding: 10px 0;
+  }
+  /* Phone columns are narrower than long recipe words, so previous and next stack. */
+  .adjacent {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .adjacent-next {
+    grid-column: auto;
+  }
+  .adjacent-name {
+    font-size: 23px;
+  }
+  .adjacent-label {
+    font-size: 11px;
+  }
+  .foot {
+    gap: 12px;
+  }
+}

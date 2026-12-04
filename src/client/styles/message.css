@@ -1,0 +1,11 @@
+/* Messages (not found, unavailable) */
+.message {
+  padding: clamp(22px, 4.5vw, 64px) 0 clamp(48px, 7vw, 96px);
+  min-height: calc(100vh - 150px);
+}
+.message h1 {
+  font: 400 clamp(44px, 6.2vw, 96px) / 1.05 var(--serif);
+  letter-spacing: -0.045em;
+  max-width: 1100px;
+  margin-bottom: 34px;
+}
