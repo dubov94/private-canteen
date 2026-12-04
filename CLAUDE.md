@@ -30,7 +30,10 @@ npm test               # unit tests (node:test)
 npm run test:e2e       # Playwright in Chromium, Firefox and WebKit
 npm run build          # browser assets into dist/
 npm run dev:fixtures   # local server on invented fixtures
+npm run ingest -- <zip> --source-only   # free source and ID validation; writes nothing
 ```
+
+`npm run ingest` without `--source-only` calls the Claude API (paid).
 
 ## Product
 

@@ -20,13 +20,15 @@ committed; tests use invented fixtures.
 ```sh
 npm ci                 # install locked dependencies
 npm run dev:fixtures   # serve the invented fixtures at http://127.0.0.1:8080
-npm run dev            # the same, previewing the publication store in ./output
+npm run dev            # the same, previewing the validated output in ./output
 npm run build          # build browser assets into dist/
 npm start              # serve built assets and ./output without watching
 npm run check          # Biome lint and format check, TypeScript type check
 npm run format         # apply Biome formatting and safe fixes
 npm test               # unit tests (node:test)
 npm run test:e2e       # browser tests in Chromium, Firefox and WebKit (builds first)
+npm run ingest -- recipes.zip --source-only   # validate the source and IDs (free, writes nothing)
+npm run ingest -- recipes.zip                 # name, translate (paid), validate → ./output
 ```
 
 In development, client changes are rebuilt and served on the next request (reload the page);
@@ -38,8 +40,9 @@ most every second and a bucket at most once a minute. `npm start` also needs `np
 (`--assets-dir`, default `dist`). Both listen on `HOST` (default `127.0.0.1`) and `PORT` (default
 `8080`).
 
-`CONTENT_STORE` names the published store, normally `gs://<bucket>`; the server reads it from the
-environment. Cloud Storage access uses Application Default Credentials; no keys are involved.
+`CONTENT_STORE` names the published store, normally `gs://<bucket>`; ingestion reads it from the
+environment or a local `.env`, the server from the environment only. Cloud Storage access uses
+Application Default Credentials; no keys are involved.
 
 ## HTTP interface
 
@@ -97,9 +100,22 @@ these files untouched.
 
 ## Ingestion
 
-Recipes come from a Russian Markdown archive, which stays outside Git. It is read by
-[`src/ingest/archive.ts`](src/ingest/archive.ts) and parsed by
-[`src/ingest/markdown.ts`](src/ingest/markdown.ts):
+`npm run ingest -- <archive.zip> [--source-only] [--baseline <store>] [--output <dir>]
+[--accept-id-changes]` reads the Russian Markdown archive. The archive and everything the command
+writes stay outside Git. Content moves through three stages, each with its own boundary:
+
+1. **Source validation** (`--source-only`): parsing and IDs, checked for free. No model calls;
+   nothing is written.
+2. **Validated output** (a full run): new recipes named, every language translated from scratch
+   and validated, then written to the output directory (default `output`) as a new publication.
+   Adding a recipe to the Markdown and running this is all it takes to prepare it.
+3. **Local preview**: `npm run dev` serves the output directory's current publication.
+
+The output directory is a publication store with the same layout as the bucket, written by the
+same code: `publications/<id>/` holds one complete set of `recipes_<lang>.json` files plus a local
+`manifest.json` (archive hash, settings and the SHA-256 of every file), and `current.json` names the
+current publication. A run that fails at any stage leaves the previous publication current; a
+source check never touches it.
 
 - **Archive:** read in memory, never extracted. Limits: 2 MiB archive, 128 entries, 2 MiB per entry,
   16 MiB in total. Unsafe paths, symbolic links, encrypted or duplicate entries and invalid UTF-8
@@ -111,6 +127,94 @@ Recipes come from a Russian Markdown archive, which stays outside Git. It is rea
   `**Оборудование:** …`, `**Инструкция:**` and a numbered list, and `**Хранение:** …`. Anything
   else, including inline formatting, HTML, comments, escapes and wrapped lines, is an error with its
   file and line. Text is copied verbatim from the source, which carries no application metadata.
+- **Recipe IDs:** `/<section file>/<english-slug>`, kept outside the source. The baseline, the
+  Russian edition of the current publication in the published store (`--baseline`, by default
+  `CONTENT_STORE`), is the authority for existing IDs (matched by section and exact title); local
+  output is never used implicitly. A store with nothing published yet means an initial
+  publication; a store that cannot be read (including a missing directory or bucket) stops the
+  command, which never falls back to other data. Without any store configured there is no
+  baseline, for local work. A full run asks the translation model for English slugs for new
+  recipes in one request, and rejects any slug the baseline uses, so an existing or disappearing
+  ID is never given to another recipe; a source check stops on new recipes instead.
+  `.ingestion/id-overrides.json` (`{ "<section>": { "<Russian title>": "<slug>" } }`) is an
+  optional escape hatch that wins over both, e.g. to keep a renamed recipe's ID or to settle a
+  collision. Changes are compared with the baseline per ID: added, removed (a renamed, moved or
+  removed recipe) and retitled (an ID given to a different title by an override). Removed or
+  retitled IDs stop the run before any model call unless `--accept-id-changes` is given.
+- **Sorting and validation:** sections and recipes sorted by each language's title
+  (case-insensitive, е and ё alike) and validated against the data contract; every edition must
+  have exactly the Russian recipe IDs in the same sections. The Russian edition is identical to
+  what the source check produces.
+
+### Translation
+
+Every run translates the whole collection from scratch into each non-source language in
+[`src/shared/languages.ts`](src/shared/languages.ts); nothing is cached or reused. A language is
+translated in two steps:
+
+- **Titles:** all section and recipe titles in one unit, with the whole source for reference, so
+  that they are decided together and read as the contents of one cookbook.
+- **Recipes:** each recipe (without its ID and title) as its own unit, in parallel, with its
+  settled title as context.
+
+Conventions of form, capitalisation, ingredient lines and editorial quality live in the
+target-language editorial guide ([`src/ingest/prompts.ts`](src/ingest/prompts.ts)), not in anything
+generated per collection.
+
+For each unit:
+
+1. The translator model returns the same fields with the same list lengths (structured output).
+2. Deterministic checks ([`src/ingest/checks.ts`](src/ingest/checks.ts)) report only objective
+   **errors**: structure; every source number present with its value and sign (each side read
+   with its own locale's number format); every number written before an exact unit (grams,
+   litres, °C, minutes, …) kept before that unit's configured rendering
+   ([`src/ingest/units.ts`](src/ingest/units.ts)); and letters only from the edition's writing
+   systems (`scripts` in [`src/shared/languages.ts`](src/shared/languages.ts)). Matches they
+   cannot decide become **questions** instead: numbers only in the translation (an added
+   equivalent, or a number word written in digits) and measures whose word can also name an
+   object (a glass, a spoon, a cup). They do not establish which quantity belongs to which
+   ingredient.
+3. If there are no errors, a separate verification request judges meaning, units and editorial
+   quality, including wording, punctuation and typography, and answers the questions.
+4. Errors from either step go back to the translator for a repair; a unit gets 3 attempts.
+   Questions alone never cause a repair. The verifier reports substantive editorial defects
+   (calques, stiff or ambiguous phrasing, wrong or inconsistent terms) as errors, and subjective
+   preferences or equally natural alternatives only as notes, which are reported but never
+   repaired.
+5. After a repair, the verifier does not start again: with the whole unit as context, it checks
+   that each problem it left open is resolved and reviews the fields the repair changed, including
+   their consistency with related fields. Wording an earlier review accepted is not reopened.
+   Problems it left open stay open through rounds the checks reject.
+
+If the titles cannot be resolved, no recipe is translated.
+
+Adding a target language is configuration: its locale and scripts, optionally measure
+renderings and conventions. The checks themselves do not change.
+
+Both passes share one editorial guide ([`src/ingest/prompts.ts`](src/ingest/prompts.ts)) of general
+principles (fidelity, each dish's culinary identity, idiomatic target-language writing,
+established terminology) plus the measure table and the target language's conventions. Nothing in
+it depends on a cuisine or on the collection's contents. The size of the cookbook's стакан is
+defined once ([`src/shared/measures.ts`](src/shared/measures.ts)): the measure table, the guide
+and every page's footer (`1 cup = 250 ml`, `1 стакан = 250 мл`) take it from there.
+
+The pipeline depends only on a small model contract ([`src/ingest/model.ts`](src/ingest/model.ts));
+the command line supplies the Claude implementation
+([`src/ingest/anthropic.ts`](src/ingest/anthropic.ts)). Settings come from the environment or a
+local `.env` (see [`.env.example`](.env.example)): `ANTHROPIC_API_KEY` (or an `ant auth` profile),
+`ANTHROPIC_MODEL`, the translator (default `claude-sonnet-5-5`), and `ANTHROPIC_VERIFIER_MODEL`,
+the verifier (default `claude-opus-5-5`). Effort is `high`, with 4 requests in parallel. A refused,
+truncated or failed request stops the run; there is no fallback model.
+
+Every full run writes `.ingestion/report.json`, however it ends: the outcome (the publication it
+wrote, or the stage that failed: source, naming, translation, validation or writing, with the
+error and any API request ID), the archive hash, settings, token usage per model (including
+billed responses that could not be used), the slugs given to new recipes, the identity changes,
+and every completed unit's findings and the verifier's optional notes. The command prints a cost
+estimate. If a language's translation is rejected, the assembled candidate is written to
+`.ingestion/candidate_recipes_<lang>.json` for inspection; candidates from earlier runs are removed
+when a run starts.
+
 ## Publication
 
 Published content is a **publication store**: a local directory or a Cloud Storage bucket behind one
@@ -167,15 +271,15 @@ the current ID with `gcloud storage cat gs://<bucket>/current.json`, list the ot
 ## Layout
 
 - `src/shared/`: public data contract, recipe IDs, language configuration with interface text,
-  and page templates; used by the server and the browser.
+  and page templates; used by the server, the browser and the ingestion tool.
 - `src/server/`: HTTP server, content and asset loading; depends only on `src/shared/` and
   `src/publication/`.
 - `src/publication/`: publication stores (a directory or a Cloud Storage bucket behind one small
   interface), and reading and publishing publications.
 - `src/client/`: browser modules (entry `main.ts`) and the stylesheet (`styles.css` importing
   `styles/*.css` in cascade order).
-- `src/ingest/`: the ingestion tool's archive reading, Markdown parsing and sorting; never part of
-  the production image.
+- `src/ingest/`: local ingestion command (`cli.ts`): archive reading, Markdown parsing, recipe IDs,
+  sorting, translation and its checks; never part of the production image.
 - `scripts/`: asset build and development server.
 - `test/`: unit tests, with an in-memory store that has Cloud Storage's generation semantics.
   `test/fixtures/content/` is a publication store of invented recipes.
