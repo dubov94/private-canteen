@@ -1,0 +1,28 @@
+# Local design/source material and generated recipe data
+.reference/
+recipes*.zip
+recipes_*.json
+!test/fixtures/**/recipes_*.json
+output/
+local-data/
+.ingestion/
+
+# Local credentials and configuration
+.env
+.env.*
+!.env.example
+*.tfvars
+!*.example.tfvars
+*.tfstate
+*.tfstate.*
+.terraform/
+*.tfplan
+.claude/settings.local.json
+
+# Build and test output
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+*.log
