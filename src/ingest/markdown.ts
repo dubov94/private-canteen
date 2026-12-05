@@ -40,6 +40,8 @@ const LABEL = {
   storage: 'Хранение:',
 } as const;
 const METADATA = /^Порций: (.+?) \| Время: (.+)$/;
+/** Longest text of one title, item or field; bounds the work later checks do per text. */
+const MAX_TEXT = 4_000;
 
 type Node = RootContent | PhrasingContent;
 
@@ -62,6 +64,7 @@ export function parseSection(fileName: string, markdown: string): SourceSection 
     const raw = markdown.slice(start, text.position?.end.offset ?? start);
     if (/[\r\n]/.test(raw)) return fail('expected the text on a single line', text);
     if (raw !== text.value) return fail('escapes and character references are not supported', text);
+    if (raw.length > MAX_TEXT) return fail(`expected at most ${MAX_TEXT} characters of text`, text);
     return raw;
   };
 

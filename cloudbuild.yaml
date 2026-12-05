@@ -21,6 +21,7 @@ options:
 
 timeout: 1800s
 
+# Every step image is pinned by digest; update the digests to take newer images.
 steps:
   # The same Node image as the Dockerfile.
   - id: install
@@ -47,17 +48,17 @@ steps:
       - npx playwright install --with-deps chromium firefox webkit && npm run test:e2e
 
   - id: image
-    name: gcr.io/cloud-builders/docker
+    name: gcr.io/cloud-builders/docker@sha256:3aec31447a9396fe31802f3fcc2f12ce5898070fc501bb6a2b91932d6686b8b0
     args: [build, --tag, "${_IMAGE}:${COMMIT_SHA}", .]
 
   - id: push
-    name: gcr.io/cloud-builders/docker
+    name: gcr.io/cloud-builders/docker@sha256:3aec31447a9396fe31802f3fcc2f12ce5898070fc501bb6a2b91932d6686b8b0
     args: [push, "${_IMAGE}:${COMMIT_SHA}"]
 
   # Deploys the pushed image by its immutable digest; only the image changes; everything
   # else about the service is Terraform's.
   - id: deploy
-    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim@sha256:58661d3e1ea51bdf05fb4cb536467f186dd14304eb128ea0a2184653b2dce548
     entrypoint: bash
     args:
       - -ceu

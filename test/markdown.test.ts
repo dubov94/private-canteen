@@ -112,6 +112,7 @@ test('unexpected structure or markup is an error with its line', () => {
       /a\.md:4: expected \*Порций/,
     ],
     ['thematic break', `${valid}\n---\n`, /expected a recipe heading/],
+    ['overlong text', valid.replace('Смешайте.', '1'.repeat(4001)), /at most 4000 characters/],
   ];
   for (const [name, markdown, message] of cases) {
     assert.throws(() => parseSection('a.md', markdown), message, name);

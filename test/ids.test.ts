@@ -9,6 +9,15 @@ test('slugs are lower-kebab-case ASCII', () => {
   }
 });
 
+test('slugs and ID segments are at most 80 characters, so every ID is a servable path', () => {
+  const longest = 'a'.repeat(80);
+  assert.ok(isSlug(longest));
+  assert.ok(isRecipeId(`/${longest}/${longest}`));
+  assert.ok(!isSlug(`${longest}a`));
+  assert.ok(!isRecipeId(`/fish/${longest}a`));
+  assert.ok(!isRecipeId(`/${longest}a/cod`));
+});
+
 test('recipe IDs are /section/recipe paths', () => {
   assert.ok(isRecipeId('/fish/fried-cod'));
   for (const id of [

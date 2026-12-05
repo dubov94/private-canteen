@@ -478,6 +478,8 @@ test('every response carries the security headers', async (t) => {
     const res = await app.inject(url);
     assert.equal(res.headers['x-content-type-options'], 'nosniff', url);
     assert.match(String(res.headers['content-security-policy']), /^default-src 'self';/, url);
+    // HTTPS only for this host; never includeSubDomains: the zone serves other sites.
+    assert.equal(res.headers['strict-transport-security'], 'max-age=31536000', url);
     assert.equal(res.headers['access-control-allow-origin'], undefined, url);
   }
 });

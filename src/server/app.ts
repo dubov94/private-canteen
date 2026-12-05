@@ -64,6 +64,8 @@ function sendEntity(
 function setSecurityHeaders(reply: FastifyReply) {
   reply.header('x-content-type-options', 'nosniff');
   reply.header('content-security-policy', CONTENT_SECURITY_POLICY);
+  // This host only: no includeSubDomains, since the domain's zone serves other sites.
+  reply.header('strict-transport-security', 'max-age=31536000');
 }
 
 const ERROR_CODES = { 400: 'bad_request', 404: 'not_found', 500: 'internal', 503: 'unavailable' };

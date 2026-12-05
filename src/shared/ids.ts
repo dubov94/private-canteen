@@ -5,14 +5,23 @@ import type { Cookbook } from './schema.ts';
 
 const SEGMENT = '[a-z0-9]+(?:-[a-z0-9]+)*';
 const SLUG = new RegExp(`^${SEGMENT}$`);
-const RECIPE_ID = new RegExp(`^/${SEGMENT}/${SEGMENT}$`);
+/** Longest segment: well within what the server accepts as one path segment. */
+const MAX_SEGMENT = 80;
 
 export function isSlug(value: string): boolean {
-  return SLUG.test(value);
+  return value.length <= MAX_SEGMENT && SLUG.test(value);
 }
 
 export function isRecipeId(value: string): boolean {
-  return RECIPE_ID.test(value);
+  const [empty, section, recipe, ...rest] = value.split('/');
+  return (
+    empty === '' &&
+    rest.length === 0 &&
+    section !== undefined &&
+    recipe !== undefined &&
+    isSlug(section) &&
+    isSlug(recipe)
+  );
 }
 
 /** Returns the section segment of a valid recipe ID. */
