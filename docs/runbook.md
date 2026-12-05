@@ -112,6 +112,9 @@ Costs: Cloud Console → Billing → Reports, filtered to the project. Cloudflar
 ## Troubleshooting and recovery
 
 - **A build failed:** nothing was deployed; fix and push again.
+- **A push started no build:** `gcloud builds triggers run deploy-main --region=europe-west2
+  --branch=main` shows why. `cloudbuild.builds.create` denied means the Cloud Build account
+  (`<project number>@cloudbuild.gserviceaccount.com`) has lost its Builds Editor role.
 - **A bad deployment:** roll back by deploying an earlier image by digest **[approve]**, then fix
   `main` (the next push deploys again). Only the five most recent images exist.
 
@@ -176,13 +179,17 @@ Only for a new project; the live one exists. `$project` is the new project ID.
      run.googleapis.com logging.googleapis.com billingbudgets.googleapis.com
    ```
 
-   Do not enable Container Scanning: it charges for every pushed image. Remove the broad roles
-   Google grants its default identities, which this system does not use:
+   Do not enable Container Scanning: it charges for every pushed image. Narrow the broad roles
+   Google grants its default identities. Nothing here runs as the Compute account; triggers
+   create builds through the Cloud Build account, which needs only that (the builds themselves
+   run as `canteen-build`):
 
    ```powershell
    $number = gcloud projects describe $project --format="value(projectNumber)"
+   $legacy = "serviceAccount:$number@cloudbuild.gserviceaccount.com"
    gcloud projects remove-iam-policy-binding $project --role=roles/editor --member="serviceAccount:$number-compute@developer.gserviceaccount.com"
-   gcloud projects remove-iam-policy-binding $project --role=roles/cloudbuild.builds.builder --member="serviceAccount:$number@cloudbuild.gserviceaccount.com"
+   gcloud projects add-iam-policy-binding $project --role=roles/cloudbuild.builds.editor --member=$legacy
+   gcloud projects remove-iam-policy-binding $project --role=roles/cloudbuild.builds.builder --member=$legacy
    ```
 
 2. **State bucket:** private, versioned, separate from content:

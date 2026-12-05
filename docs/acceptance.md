@@ -178,8 +178,8 @@ On the live site. The HTTP checks need no account; the rest needs the maintainer
   the service keeps serving its last publication and logs `Content refresh failed`.
 - **Ownership:** `terraform -chdir=infra plan` reports no changes after an automatic deployment.
 - **Access:** anonymous requests to both buckets are refused; the project's IAM policy holds only
-  the owner, the build identity's log writing and Google's service agents; no service account has
-  keys.
+  the owner, the build identity's log writing, the Cloud Build account's Builds Editor role and
+  Google's service agents; no service account has keys.
 - **Costs:** the budget exists with its thresholds
   (`gcloud billing budgets list --billing-account=…`); after a few days the billing report shows
   no fixed-price SKUs.
