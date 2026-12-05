@@ -147,6 +147,7 @@ With your ADC and a reviewed ingestion output:
 
 ```powershell
 $env:CONTENT_STORE = "gs://$bucket"     # or CONTENT_STORE=... in .env
+$env:GOOGLE_CLOUD_PROJECT = $project    # or in .env; lets the client find the project
 npm run publish-content
 ```
 

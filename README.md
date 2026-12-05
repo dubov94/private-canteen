@@ -45,7 +45,8 @@ most every second and a bucket at most once a minute. `npm start` also needs `np
 
 `CONTENT_STORE` names the published store, normally `gs://<bucket>`; the commands read it from the
 environment or a local `.env`, the server from the environment only. Cloud Storage access uses
-Application Default Credentials; no keys are involved.
+Application Default Credentials; no keys are involved. Locally, the client also needs the project:
+from `gcloud` on PATH or from `GOOGLE_CLOUD_PROJECT` (environment or `.env`).
 
 ## HTTP interface
 
