@@ -70,6 +70,10 @@ slash redirect with `308` to the canonical URL. Unknown pages are HTML `404`s; u
 asset paths are JSON `404`s. If no valid content has been loaded, content routes return `503`.
 Errors are never cacheable. A failed content refresh keeps serving the last valid content.
 
+Every response carries a Content Security Policy that allows only same-origin resources,
+`x-content-type-options: nosniff` and `strict-transport-security` for this host. The server sets
+no cookies and sends no CORS headers; only `GET` and `HEAD` are served.
+
 ## Frontend
 
 Every page is complete server-rendered HTML; links, history, reloads and printing work without
@@ -296,13 +300,14 @@ The design has no fixed monthly charges: nothing runs or is billed while nobody 
   It has no application logic.
 - **Image** ([`Dockerfile`](Dockerfile)): the server, `src/shared`, the runtime part of
   `src/publication`, production dependencies and the built assets, on a digest-pinned
-  `node:26.14.0-bookworm-slim`, as the unprivileged `node` user. No ingestion, tests, content
-  or credentials. To try it locally:
+  `node:26.14.0-bookworm-slim`, as the unprivileged `node` user. No ingestion, tests, content,
+  credentials or package managers. To try it locally:
   `docker build -t private-canteen . ; docker run -p 8080:8080 -e CONTENT_STORE=/content -v <store>:/content:ro private-canteen`.
 - **Delivery** ([`cloudbuild.yaml`](cloudbuild.yaml)): every push to `main` installs the locked
   dependencies, runs the checks, unit and browser tests, builds the image, pushes it to Artifact
-  Registry and deploys it to Cloud Run by digest. A failed step stops the build. CI needs no
-  secrets and never applies Terraform or touches content.
+  Registry and deploys it to Cloud Run by digest. A failed step stops the build. Step images are
+  pinned by digest, and dependencies install from the lockfile without running their scripts. CI
+  needs no secrets and never applies Terraform or touches content.
 - **Infrastructure** ([`infra/`](infra/)): one Terraform configuration for the bucket, the
   identities, Artifact Registry (five images kept), Cloud Run, the Cloud Build trigger, a budget
   alert, and the Worker with its Custom Domain. It is applied by hand. In the Cloudflare zone,
@@ -310,7 +315,7 @@ The design has no fixed monthly charges: nothing runs or is billed while nobody 
   origin's `Cache-Control` despite the zone's Browser Cache TTL; nothing else there is changed.
 
 Terraform owns the infrastructure, Cloud Build the running image and the maintainer the content.
-[`docs/runbook.md`](docs/runbook.md) covers provisioning, operations, costs and teardown;
+[`docs/runbook.md`](docs/runbook.md) covers maintenance, recovery, provisioning and costs;
 [`docs/acceptance.md`](docs/acceptance.md) the checks for a release and for production.
 
 ## Layout

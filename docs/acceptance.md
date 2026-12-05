@@ -2,9 +2,9 @@
 
 Checks for a release of the code, the content pipeline and the production site. The local
 sections need no cloud account and call no paid API; the last two need the provisioned
-infrastructure ([runbook](runbook.md)).
+infrastructure ([runbook](runbook.md)). Steps marked **[approve]** change live resources.
 
-## Automated suite [Claude]
+## Automated suite
 
 ```sh
 npm run check      # Biome and TypeScript
@@ -20,7 +20,7 @@ concurrent publishers, ID collisions, readers racing a cleanup) are unit tests i
 Storage's generation semantics. [`test/worker.test.ts`](../test/worker.test.ts) runs the Worker
 against the real server.
 
-## Local publication and runtime [Claude]
+## Local publication and runtime
 
 Uses two validated outputs (for example `output/` and an earlier or smaller one), the source
 archive, the production build and a temporary store outside the repository. The outputs and the
@@ -55,28 +55,28 @@ archive are only read.
    stops with "cannot be read".
 9. Stop the server and delete `<tmp>`.
 
-## Production image [Claude]
+## Production image
 
 Build the image, start it on a read-only copy of a validated store
 (`docker run -p 8080:8080 -e CONTENT_STORE=/content -v <store>:/content:ro private-canteen`) and
 check: `/health` `200`; `/` `302` with `private, no-store`; pages `200` with `no-cache` and a
 `content-version`; JSON with `s-maxage=300` and the same version; an unknown page `404` with
-`no-store`; assets served. `docker inspect` shows user `node`; the image holds no `src/ingest`,
-`test`, `.env`, archive or `recipes_*.json`; `docker stop` exits with code 0.
+`no-store`; assets served; the security headers on every response. `docker inspect` shows user
+`node`; the image holds no `src/ingest`, `test`, `.env`, archive, `recipes_*.json` or package
+manager; `docker stop` exits with code 0.
 
 ## Real Cloud Storage
 
-Runs after runbook step 7, before the rest of the stack exists, on the production content bucket
-while nothing is served from it. It uses existing validated outputs; nothing is translated.
+These checks replace and corrupt what is published, so they run on a bucket nothing is served
+from: the content bucket of a new project before go-live (runbook, Provisioning step 5), or, for
+a live site, a temporary bucket with the same settings that the runtime identity can read. They
+use existing validated outputs; nothing is translated.
 
-**Setup [you approve].** Create only the bucket, the runtime identity and the two bucket
-permissions:
+**Setup [approve].**
 
 ```powershell
-terraform -chdir=infra apply -target="google_storage_bucket_iam_member.runtime_reads_content" `
-  -target="google_storage_bucket_iam_member.maintainer_publishes_content"
-$store = "gs://$project-content"
-$runtime = "canteen-runtime@$project.iam.gserviceaccount.com"
+$store = "gs://<bucket>"
+$runtime = "canteen-runtime@<project>.iam.gserviceaccount.com"
 ```
 
 To act as the runtime identity, grant yourself Service Account Token Creator on it for the
@@ -90,7 +90,7 @@ Copy-Item "$env:APPDATA\gcloud\application_default_credentials.json" "$env:TEMP\
 gcloud auth application-default login      # back to your own ADC
 ```
 
-**Checks [you run, Claude reviews the output].** Expected results in italics.
+**Checks.** Expected results in italics.
 
 1. _Missing bucket:_ `npm run ingest -- <archive> --source-only --baseline gs://$project-missing`
    → _"cannot be read"_, never "nothing published".
@@ -135,18 +135,26 @@ gcloud auth application-default login      # back to your own ADC
    publisher never works against an unreadable pointer. Restore it with
    `gcloud storage cp good.json "$store/current.json"` → _the server keeps the same version and
    logs no further failures_; delete `good.json` and `bad.json`.
+10. _A pointer to a publication that does not exist_ (valid JSON naming an ID with no files) →
+    _the same: the server keeps its version and logs the failure, and the publisher refuses with
+    "cannot be read"_; restore the saved pointer.
 
-**Clean up [you].** Stop the server, `Remove-Item Env:GOOGLE_APPLICATION_CREDENTIALS`, delete
+**Clean up.** Stop the server, `Remove-Item Env:GOOGLE_APPLICATION_CREDENTIALS`, delete
 `$env:TEMP\runtime-adc.json`, and remove the Token Creator binding
-(`gcloud iam service-accounts remove-iam-policy-binding` with the same arguments). Leave the full
-collection published and continue with runbook step 8.
+(`gcloud iam service-accounts remove-iam-policy-binding` with the same arguments). Before
+go-live, leave the full collection published; delete a temporary bucket.
 
 ## Production
 
-After runbook step 11. **[Claude]** can run the HTTP checks; the rest needs your account.
+On the live site. The HTTP checks need no account; the rest needs the maintainer's.
 
+- **Content:** both languages list every recipe, and every recipe page answers `200` in both.
 - **HTTPS:** `https://cookbook.paveldubov.io/ru` loads with a valid certificate; `http://`
-  answers with a `301` to `https://`.
+  answers with a `301` to `https://`; responses carry `strict-transport-security` for this host
+  only (no `includeSubDomains`), the Content Security Policy and `nosniff`.
+- **In a browser:** catalogue to recipe and back without a page load; a language switch keeps the
+  recipe and the ingredient checks; the chosen language is remembered at `/`; no horizontal
+  overflow from 320 px; no console errors; no third-party requests.
 - **Proxy fidelity:** through the domain, `/` with `Cookie: lang=en` is a `302` to `/en` with
   `private, no-store`; `/en/` is a `308` to `/en`; a conditional request with a page's ETag is a
   `304`; an unknown recipe is a `404` with `no-store`; canonical links name the domain, also when
@@ -164,10 +172,14 @@ After runbook step 11. **[Claude]** can run the HTTP checks; the rest needs your
   in the region and service Terraform configured (the build log's deploy step names them) and
   leaves the content version unchanged.
 - **Independent publication:** publishing changes the content version at the origin within about
-  a minute of requests and at the edge within five minutes, without a deployment; purging the
-  JSON URLs (runbook) makes the edge immediate.
-- **Ownership:** `terraform -chdir=infra plan` reports no changes after the first automatic
-  deployment.
+  a minute of requests and at the edge within five more, without a deployment; purging the JSON
+  URLs (runbook) makes the edge immediate. Publish the full collection again afterwards.
+- **Failure:** with an invalid `current.json` (keep the original and restore it within minutes),
+  the service keeps serving its last publication and logs `Content refresh failed`.
+- **Ownership:** `terraform -chdir=infra plan` reports no changes after an automatic deployment.
+- **Access:** anonymous requests to both buckets are refused; the project's IAM policy holds only
+  the owner, the build identity's log writing and Google's service agents; no service account has
+  keys.
 - **Costs:** the budget exists with its thresholds
   (`gcloud billing budgets list --billing-account=…`); after a few days the billing report shows
   no fixed-price SKUs.

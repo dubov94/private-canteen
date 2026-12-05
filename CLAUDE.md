@@ -80,7 +80,8 @@ The README describes how each part works; these are the rules changes must keep.
   `/assets/*`, `/health`): `/` is an uncacheable 302 to the `lang` cookie or `/ru`, without
   browser language detection; an explicit URL language wins without changing the preference;
   switching language keeps the recipe ID; ETags and conditional requests; errors are never
-  cacheable; no CORS. Avoid paths ending in `z` (reserved by Cloud Run).
+  cacheable; no CORS; the server sets no cookies. HSTS covers this host only, never
+  `includeSubDomains` (the zone is shared). Avoid paths ending in `z` (reserved by Cloud Run).
 - **Data contract:** `Section[]` exactly as in `src/shared/schema.ts`: strings and string arrays,
   no language wrappers or duplicated fields.
 - **One publication per page:** responses carry an opaque content version derived from the
