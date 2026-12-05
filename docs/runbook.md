@@ -10,7 +10,8 @@ tests, reviewing a plan or log you share, read-only checks of public URLs.
 
 **Ownership.** Terraform ([`infra/`](../infra/)) owns the Google Cloud resources and the two
 Cloudflare resources (the Worker and its Custom Domain); Cloud Build owns the image Cloud Run
-runs; the maintainer owns the content. Nothing else in the Cloudflare zone is touched. CI never
+runs; the maintainer owns the content. One Cloudflare Cache Rule for the Worker's requests is
+added by hand (step 10); nothing else in the zone is touched. CI never
 applies Terraform and never sees content or model keys.
 
 ## Settings used below
@@ -84,13 +85,11 @@ Terraform does. (The Console keeps the connection's token in Secret Manager.)
    requests to Cloud Run, and note anything that conflicts for the go-live decision:
    - no DNS record for `cookbook` (a Custom Domain cannot be created over an existing CNAME);
    - no Cache Rule that matches all requests;
-   - **Browser Cache TTL** set to respect existing headers, so browsers keep revalidating pages
-     and JSON;
    - **Rocket Loader** and **Email Address Obfuscation** off: both rewrite HTML, which the
      page's Content Security Policy blocks.
 2. Create an API token (My Profile → API Tokens → Custom token) with only **Account → Workers
-   Scripts → Edit** and **Zone → Workers Routes → Edit**, the latter for the `paveldubov.io`
-   zone only. Note the account ID and zone ID from the zone's overview page.
+   Scripts → Edit**, and **Zone → Workers Routes → Edit** and **Zone → Cache Rules → Edit** for
+   the `paveldubov.io` zone only. Note the account ID and zone ID from the zone's overview page.
 3. Before any Terraform plan or apply, in that PowerShell session only:
    `$env:CLOUDFLARE_API_TOKEN = [Net.NetworkCredential]::new('', (Read-Host -AsSecureString)).Password`.
 
@@ -141,6 +140,24 @@ Domain; Cloudflare then creates the DNS record and edge certificate for the host
 within minutes. From now on every push to `main` deploys, and `terraform plan` reports no changes
 after the first automatic deployment (Terraform ignores the image Cloud Build sets).
 
+Then add the one Cache Rule by hand. The zone's Browser Cache TTL would otherwise rewrite the
+browser `max-age=0` on edge-cached JSON; the rule makes browsers follow the origin's
+`Cache-Control`. Cloudflare applies cache settings to the Worker's request to Cloud Run, so the
+rule matches the Cloud Run hostname and changes nothing else. This `PUT` is only for a zone with no
+Cache Rules yet; otherwise add the same rule beside the existing ones (dashboard or `POST`).
+
+```powershell
+$origin = ([Uri](terraform -chdir=infra output -raw origin)).Host
+$rule = @{ description = 'Private Canteen: browsers follow the origin Cache-Control'
+  expression = "(http.host eq `"$origin`")"; action = 'set_cache_settings'
+  action_parameters = @{ browser_ttl = @{ mode = 'respect_origin' } } }
+Invoke-RestMethod -Method Put -ContentType application/json `
+  -Uri "https://api.cloudflare.com/client/v4/zones/<zone id>/rulesets/phases/http_request_cache_settings/entrypoint" `
+  -Headers @{ Authorization = "Bearer $env:CLOUDFLARE_API_TOKEN" } -Body (@{ rules = @($rule) } | ConvertTo-Json -Depth 6)
+```
+
+The rule names the Cloud Run URL: if the service is ever recreated, update its hostname.
+
 ### 11. First publication [you approve]
 
 With your ADC and a reviewed ingestion output:
@@ -169,7 +186,8 @@ Then run the [production acceptance](acceptance.md#production).
 
   ```powershell
   gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.service_name="private-canteen" AND severity>=WARNING' --freshness=1d --limit=50
-  gcloud builds log $(gcloud builds list --region=$region --limit=1 --format="value(id)") --region=$region
+  $build = gcloud builds list --region=$region --limit=1 --format="value(id)"
+  gcloud logging read "resource.type=`"build`" AND resource.labels.build_id=`"$build`"" --order=asc --format="value(textPayload)" --limit=5000
   ```
 
 - **Troubleshooting:**
@@ -205,8 +223,9 @@ Then run the [production acceptance](acceptance.md#production).
 
 1. Empty the content bucket (`gcloud storage rm "gs://$bucket/**"`; Terraform does not delete
    content), then `terraform -chdir=infra destroy` with the Cloudflare token set. This removes
-   the Worker and its Custom Domain; delete the hostname's leftover certificate under SSL/TLS →
-   Edge Certificates, and its DNS record if one remains.
+   the Worker and its Custom Domain; delete the cookbook's Cache Rule (Caching → Cache Rules), the
+   hostname's leftover certificate under SSL/TLS → Edge Certificates, and its DNS record if one
+   remains.
 2. Delete the state bucket, the Cloud Build connection (Console) and the GitHub App's access to
    the repository, or delete the whole project (`gcloud projects delete $project`).
 

@@ -106,7 +106,8 @@ The README describes how each part works; these are the rules changes must keep.
   empty publication or a fallback. Publishing never retranslates.
 - **Infrastructure:** no fixed monthly charges and nothing always-on: no load balancer, CDN
   product, database, VPS or queues. The Cloudflare Worker stays a proxy with no application
-  logic, and nothing else in the Cloudflare zone is managed. Terraform owns the infrastructure;
+  logic. In the shared Cloudflare zone, only the Worker, its Custom Domain and the one documented
+  Cache Rule belong to this site; change nothing else there. Terraform owns the infrastructure;
   CI deploys images and never applies Terraform. London is preferred, not required.
 
 ## Local references

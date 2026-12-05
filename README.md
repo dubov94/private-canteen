@@ -305,8 +305,9 @@ The design has no fixed monthly charges: nothing runs or is billed while nobody 
   secrets and never applies Terraform or touches content.
 - **Infrastructure** ([`infra/`](infra/)): one Terraform configuration for the bucket, the
   identities, Artifact Registry (five images kept), Cloud Run, the Cloud Build trigger, a budget
-  alert, and the Worker with its Custom Domain. It is applied by hand; nothing else in the
-  Cloudflare zone is managed.
+  alert, and the Worker with its Custom Domain. It is applied by hand. In the Cloudflare zone,
+  only one Cache Rule is added besides (by hand, see the runbook), so that browsers follow the
+  origin's `Cache-Control` despite the zone's Browser Cache TTL; nothing else there is changed.
 
 Terraform owns the infrastructure, Cloud Build the running image and the maintainer the content.
 [`docs/runbook.md`](docs/runbook.md) covers provisioning, operations, costs and teardown;
