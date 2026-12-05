@@ -3,7 +3,8 @@
 **Частный общепит** / **Private Canteen**: a small, personal, multilingual cookbook at
 `https://cookbook.paveldubov.io` (repository `https://github.com/dubov94/private-canteen`).
 Prefer a small, understandable system and an excellent reading experience over features or
-architectural novelty. [README.md](README.md) describes the system.
+architectural novelty. [README.md](README.md) describes the system; [docs/runbook.md](docs/runbook.md)
+operates it.
 
 ## Working agreements
 
@@ -20,7 +21,7 @@ architectural novelty. [README.md](README.md) describes the system.
 - Ask the maintainer before anything billable or outward-facing: pushing, provisioning,
   `terraform apply`, deploying, publishing content, changing DNS or Cloudflare, calling paid
   model APIs. Never create or use service account keys; use ADC.
-- Keep the README current with real commands; document decisions, not history.
+- Keep the README and runbook current with real commands; document decisions, not history.
 
 ## Commands
 
@@ -31,6 +32,7 @@ npm run test:e2e       # Playwright in Chromium, Firefox and WebKit
 npm run build          # browser assets into dist/
 npm run dev:fixtures   # local server on invented fixtures
 npm run ingest -- <zip> --source-only   # free source and ID validation; writes nothing
+terraform -chdir=infra fmt -check && terraform -chdir=infra validate
 ```
 
 `npm run ingest` without `--source-only` calls the Claude API (paid).

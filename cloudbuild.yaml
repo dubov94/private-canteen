@@ -1,0 +1,70 @@
+# Continuous delivery of the application, run by the Cloud Build trigger on every push to
+# main. It checks and tests the code, builds the production image, pushes it to Artifact
+# Registry and deploys exactly that image to Cloud Run by digest. Steps run in order and a
+# failed step stops the build, so nothing untested is deployed. No secrets, model keys or
+# recipes are involved: content is published separately, and infrastructure is applied
+# by hand with Terraform, never here.
+#
+# The trigger (infra/main.tf) supplies _REGION, _REPOSITORY and _SERVICE from Terraform.
+# _DEPLOY=false builds and pushes without deploying: used once, before Terraform creates
+# the Cloud Run service from the first image (see docs/runbook.md).
+
+substitutions:
+  _DEPLOY: "true"
+  _IMAGE: ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPOSITORY}/server
+
+options:
+  # Required for builds that run as a user-specified service account.
+  logging: CLOUD_LOGGING_ONLY
+  dynamicSubstitutions: true
+  substitutionOption: MUST_MATCH
+
+timeout: 1800s
+
+steps:
+  # The same Node image as the Dockerfile.
+  - id: install
+    name: node:26.14.0-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c
+    entrypoint: npm
+    args: [ci, --ignore-scripts, --no-audit, --no-fund]
+
+  - id: check
+    name: node:26.14.0-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c
+    entrypoint: npm
+    args: [run, check]
+
+  - id: unit-tests
+    name: node:26.14.0-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c
+    entrypoint: npm
+    args: [test]
+
+  - id: browser-tests
+    name: node:26.14.0-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c
+    entrypoint: bash
+    env: [CI=true]
+    args:
+      - -ceu
+      - npx playwright install --with-deps chromium firefox webkit && npm run test:e2e
+
+  - id: image
+    name: gcr.io/cloud-builders/docker
+    args: [build, --tag, "${_IMAGE}:${COMMIT_SHA}", .]
+
+  - id: push
+    name: gcr.io/cloud-builders/docker
+    args: [push, "${_IMAGE}:${COMMIT_SHA}"]
+
+  # Deploys the pushed image by its immutable digest; only the image changes; everything
+  # else about the service is Terraform's.
+  - id: deploy
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    args:
+      - -ceu
+      - |
+        digest=$$(gcloud artifacts docker images describe '${_IMAGE}:${COMMIT_SHA}' --format='value(image_summary.digest)')
+        if [ '${_DEPLOY}' = true ]; then
+          gcloud run services update '${_SERVICE}' --region='${_REGION}' --image="${_IMAGE}@$${digest}" --quiet
+        else
+          echo "Built and pushed ${_IMAGE}@$${digest}; not deployed."
+        fi

@@ -1,0 +1,30 @@
+# Private data, credentials and local state: never part of a build context.
+.git
+.reference
+**/*.zip
+**/recipes_*.json
+output
+local-data
+.ingestion
+.env
+.env.*
+**/*.tfvars
+**/*.tfstate*
+**/.terraform
+**/*.tfplan
+.claude
+
+# Not needed by the image: tools that are not part of the server, tests and generated files.
+node_modules
+**/node_modules
+dist
+coverage
+playwright-report
+test-results
+src/ingest
+src/publication/cli.ts
+src/publication/release.ts
+test
+e2e
+docs
+infra

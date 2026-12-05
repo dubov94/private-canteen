@@ -14,6 +14,8 @@ committed; tests use invented fixtures.
 
 - Node.js 26 LTS (see `.nvmrc`). TypeScript runs directly through Node's type stripping.
 - For browser tests, Playwright's browsers: `npx playwright install chromium firefox webkit`.
+- For deployment: the Google Cloud CLI, Terraform 1.17 or later, and Docker to run the image
+  locally ([runbook](docs/runbook.md)).
 
 ## Commands
 
@@ -271,11 +273,43 @@ replacing `current.json` requires).
 
 **History and orphans.** No history is kept: rollback is publishing an earlier validated output
 again. A crash, or an activation with an unknown outcome, can leave an unreferenced
-`publications/<id>/` behind. It may be removed by hand only while no publication is running
-anywhere, since a running one may be about to activate its staging: read the current ID with
-`gcloud storage cat gs://<bucket>/current.json`, list the others with
-`gcloud storage ls gs://<bucket>/publications/`, and remove each with
-`gcloud storage rm -r gs://<bucket>/publications/<id>/`.
+`publications/<id>/` behind; the [runbook](docs/runbook.md) describes when and how to remove it.
+
+## Deployment
+
+```text
+browser ──HTTPS──▶ Cloudflare Worker ──HTTPS──▶ Cloud Run (run.app) ──▶ private Cloud Storage bucket
+                   cookbook.paveldubov.io        europe-west2
+```
+
+The design has no fixed monthly charges: nothing runs or is billed while nobody visits.
+
+- **Cloud Run** runs the image with request-based billing, from zero to at most three instances
+  (1 vCPU, 512 MiB), as a dedicated identity that can only read the content bucket. The service
+  is public; its own `run.app` URL works too, and canonical links always name the domain.
+- **Cloudflare Worker** ([`infra/worker.js`](infra/worker.js)) on a Workers Custom Domain, which
+  gives the hostname its DNS record and edge certificate. It forwards every request unchanged
+  (path, query, method, headers and cookies; redirects pass back to the browser) and makes the
+  public JSON eligible for Cloudflare's cache, where it stays for the origin's five minutes per
+  path. `/`, pages and errors are never cached; hashed assets follow Cloudflare's default caching.
+  It has no application logic.
+- **Image** ([`Dockerfile`](Dockerfile)): the server, `src/shared`, the runtime part of
+  `src/publication`, production dependencies and the built assets, on a digest-pinned
+  `node:26.14.0-bookworm-slim`, as the unprivileged `node` user. No ingestion, tests, content
+  or credentials. To try it locally:
+  `docker build -t private-canteen . ; docker run -p 8080:8080 -e CONTENT_STORE=/content -v <store>:/content:ro private-canteen`.
+- **Delivery** ([`cloudbuild.yaml`](cloudbuild.yaml)): every push to `main` installs the locked
+  dependencies, runs the checks, unit and browser tests, builds the image, pushes it to Artifact
+  Registry and deploys it to Cloud Run by digest. A failed step stops the build. CI needs no
+  secrets and never applies Terraform or touches content.
+- **Infrastructure** ([`infra/`](infra/)): one Terraform configuration for the bucket, the
+  identities, Artifact Registry (five images kept), Cloud Run, the Cloud Build trigger, a budget
+  alert, and the Worker with its Custom Domain. It is applied by hand; nothing else in the
+  Cloudflare zone is managed.
+
+Terraform owns the infrastructure, Cloud Build the running image and the maintainer the content.
+[`docs/runbook.md`](docs/runbook.md) covers provisioning, operations, costs and teardown;
+[`docs/acceptance.md`](docs/acceptance.md) the checks for a release and for production.
 
 ## Layout
 
@@ -290,6 +324,7 @@ anywhere, since a running one may be about to activate its staging: read the cur
 - `src/ingest/`: local ingestion command (`cli.ts`): archive reading, Markdown parsing, recipe IDs,
   sorting, translation and its checks; never part of the production image.
 - `scripts/`: asset build and development server.
+- `infra/`: Terraform and the Cloudflare Worker; `docs/`: runbook and acceptance checks.
 - `test/`: unit tests, with an in-memory store that has Cloud Storage's generation semantics.
   `test/fixtures/content/` is a publication store of invented recipes.
 - `e2e/`: browser tests against the fixtures.

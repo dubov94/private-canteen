@@ -13,7 +13,9 @@
     "verbatimModuleSyntax": true,
     "allowImportingTsExtensions": true,
     "noEmit": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "allowJs": true,
+    "checkJs": true
   },
-  "include": ["src", "test", "e2e", "scripts", "playwright.config.ts"]
+  "include": ["src", "test", "e2e", "scripts", "infra/worker.js", "playwright.config.ts"]
 }
